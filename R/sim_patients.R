@@ -11,9 +11,6 @@
 #' `death_rate`, worked out at their age that year. So nobody dies before
 #' `start_date` or after `end_date`.
 #'
-#' The default age distribution is normal with mean 45 and standard deviation
-#' 24, which gives about 3% of patients a negative age: a date of birth after
-#' `end_date`. These patients never die in the study window.
 #'
 #' @param n_patients How many patients to make.
 #' @param age Each patient's age in years on `end_date`. A function that takes
