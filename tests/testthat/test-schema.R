@@ -1,0 +1,137 @@
+# Reading the schema ---------------------------------------------------------
+
+test_that("the schema loads with every tpp table", {
+  schema <- tpp_schema()
+  expect_named(schema, c("source", "tables"))
+  expect_length(schema$tables, 29)
+  expect_true(all(c("patients", "medications", "apcs") %in% names(schema$tables)))
+})
+
+test_that("table_spec() returns one table", {
+  spec <- table_spec("medications")
+  expect_equal(spec$rows_per_patient, "many")
+  expect_equal(spec$registration_date_column, "date")
+})
+
+test_that("an unknown table name gives a clear error", {
+  expect_error(tpp_columns("medication"), "`table` must be a table in the tpp schema")
+})
+
+test_that("every schema type maps to an R class", {
+  types <- unique(unlist(lapply(tpp_schema()$tables, function(t) {
+    vapply(t$columns, function(c) c$type, "")
+  })))
+  expect_no_error(vapply(types, r_class, ""))
+  expect_equal(r_class("SNOMEDCTCode"), "character")
+  expect_equal(r_class("ICD10MultiCodeString"), "character")
+})
+
+
+# conform() ------------------------------------------------------------------
+
+test_that("conform() adds missing columns and orders them like the schema", {
+  x <- data.frame(dmd_code = "123", patient_id = 1L)
+  out <- conform(x, "medications")
+
+  expect_s3_class(out, "data.table")
+  expect_named(out, c("patient_id", "date", "dmd_code", "consultation_id"))
+  expect_true(is.na(out$date))
+  expect_true(is.na(out$consultation_id))
+})
+
+test_that("conform() gives every column its R class", {
+  x <- data.frame(
+    patient_id = 1,                      # double
+    date_of_birth = "1980-01-01",        # character
+    sex = factor("female"),              # factor
+    date_of_death = NA                   # logical NA
+  )
+  out <- conform(x, "patients")
+
+  expect_type(out$patient_id, "integer")
+  expect_s3_class(out$date_of_birth, "Date")
+  expect_equal(out$date_of_birth, as.Date("1980-01-01"))
+  expect_type(out$sex, "character")
+  expect_s3_class(out$date_of_death, "Date")
+})
+
+test_that("conform() keeps codes as character, with leading zeros", {
+  x <- data.frame(patient_id = 1L, snomedct_code = "0123")
+  out <- conform(x, "clinical_events")
+  expect_equal(out$snomedct_code, "0123")
+})
+
+test_that("conform() works on a table with no rows", {
+  out <- conform(data.frame(), "patients")
+  expect_equal(nrow(out), 0)
+  expect_named(out, c("patient_id", "date_of_birth", "sex", "date_of_death"))
+  expect_s3_class(out$date_of_birth, "Date")
+})
+
+test_that("conform() doesn't change a data.table passed to it", {
+  x <- data.table::data.table(patient_id = 1, sex = "male")
+  before <- data.table::copy(x)
+  conform(x, "patients")
+  expect_identical(x, before)
+})
+
+test_that("conform() leaves out columns the schema doesn't have", {
+  x <- data.frame(patient_id = 1L, dmd_cod = "123")
+  out <- conform(x, "medications")
+  expect_named(out, c("patient_id", "date", "dmd_code", "consultation_id"))
+})
+
+# Exported functions ---------------------------------------------------------
+
+test_that("tpp_schema_version() says which ehrQL commit the schema is from", {
+  version <- tpp_schema_version()
+  expect_equal(version$repository, "opensafely-core/ehrql")
+  expect_match(version$commit, "^[0-9a-f]{40}$")
+  expect_match(version$retrieved, "^\\d{4}-\\d{2}-\\d{2}$")
+})
+
+test_that("tpp_tables() lists every table", {
+  tables <- tpp_tables()
+  expect_s3_class(tables, "data.table")
+  expect_equal(nrow(tables), 29)
+  expect_named(tables, c(
+    "table", "rows_per_patient", "registration_bound",
+    "registration_date_column", "n_columns"
+  ))
+  expect_setequal(
+    tables[registration_bound == TRUE, table],
+    c("appointments", "clinical_events", "clinical_events_ranges", "medications", "vaccinations")
+  )
+  expect_equal(tables[table == "patients", n_columns], 4L)
+  expect_equal(tables[table == "patients", rows_per_patient], "one")
+})
+
+test_that("tpp_columns() describes each column, patient_id first", {
+  columns <- tpp_columns("patients")
+  expect_s3_class(columns, "data.table")
+  expect_equal(columns$column, c("patient_id", "date_of_birth", "sex", "date_of_death"))
+  expect_equal(columns$r_class, c("integer", "Date", "character", "Date"))
+  expect_equal(columns[column == "patient_id", constraints], "never missing")
+  expect_equal(
+    columns[column == "sex", constraints],
+    "one of: female, male, intersex, unknown; never missing"
+  )
+  expect_equal(
+    columns[column == "date_of_birth", constraints],
+    "always the first day of a month; never missing"
+  )
+})
+
+test_that("tpp_columns() describes ranges and date ordering", {
+  columns <- tpp_columns("apcs")
+  expect_equal(
+    columns[column == "discharge_date", dummy_data_constraints],
+    "on or after 2016-04-01; on or after admission_date"
+  )
+})
+
+test_that("every constraint in the schema can be described", {
+  for (table in names(tpp_schema()$tables)) {
+    expect_no_error(tpp_columns(table))
+  }
+})

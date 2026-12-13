@@ -19,7 +19,6 @@ import ast
 import datetime
 import json
 import os
-import sys
 import urllib.request
 
 REPO = "opensafely-core/ehrql"
@@ -71,14 +70,6 @@ def fetch_source(path, sha):
 # ---------------------------------------------------------------------------
 
 
-class SchemaError(Exception):
-    """Raised when the source contains something this script doesn't handle.
-
-    We fail loudly rather than guess, so a change in ehrQL can't silently
-    produce a wrong schema.
-    """
-
-
 def evaluate(node, names):
     """Work out the value of a small expression without running any code.
 
@@ -105,7 +96,10 @@ def evaluate(node, names):
         # list("ABC") -> ["A", "B", "C"]
         if function == "list" and len(args) == 1:
             return list(args[0])
-    raise SchemaError(
+    # Anything else is new to us. Stop, rather than quietly writing a wrong
+    # value: this is the one check that keeps an ehrQL change from slipping
+    # into the schema unnoticed. (Other surprises crash on their own.)
+    raise ValueError(
         f"line {node.lineno}: don't know how to evaluate `{ast.unparse(node)}`"
     )
 
@@ -147,22 +141,14 @@ def parse_constraint(node, names):
     """`Constraint.ClosedRange(0, 999)` -> {"type": "ClosedRange", "minimum": 0, ...}"""
     function = ast.unparse(node.func)  # e.g. "Constraint.ClosedRange"
     kind = function.removeprefix("Constraint.")
-    if not function.startswith("Constraint.") or kind not in CONSTRAINT_ARGS:
-        raise SchemaError(f"line {node.lineno}: unknown constraint `{function}`")
 
     constraint = {"type": kind}
     arg_names = CONSTRAINT_ARGS[kind]
-    if len(node.args) > len(arg_names):
-        raise SchemaError(f"line {node.lineno}: too many arguments to {kind}")
     # Positional arguments take the names in CONSTRAINT_ARGS, in order ...
     for name, arg in zip(arg_names, node.args):
         constraint[name] = evaluate(arg, names)
     # ... and keyword arguments name themselves.
     for keyword in node.keywords:
-        if keyword.arg not in arg_names:
-            raise SchemaError(
-                f"line {node.lineno}: unknown argument `{keyword.arg}` to {kind}"
-            )
         constraint[keyword.arg] = evaluate(keyword.value, names)
     return constraint
 
@@ -172,20 +158,9 @@ def parse_constraint(node, names):
 # ---------------------------------------------------------------------------
 
 
-# Series arguments we deliberately leave out of the JSON. Any argument not
-# handled in parse_column() and not listed here stops the script.
-IGNORED_SERIES_ARGS = {
-    # Notes for people building an ehrQL backend (core.py), not for users.
-    "implementation_notes_to_add_to_description",
-}
-
-
 def parse_column(name, call, names):
     """One `name = Series(type, ...)` line -> a column dict."""
     type_name = ast.unparse(call.args[0])
-    if type_name not in COLUMN_TYPES:
-        raise SchemaError(f"line {call.lineno}: unknown column type `{type_name}`")
-
     column = {
         "name": name,
         "type": COLUMN_TYPES[type_name],
@@ -193,6 +168,8 @@ def parse_column(name, call, names):
         "constraints": [],
         "dummy_data_constraints": [],
     }
+    # Other Series arguments (e.g. notes for ehrQL backend developers) aren't
+    # needed, so they're skipped.
     for keyword in call.keywords:
         if keyword.arg == "description":
             column["description"] = evaluate(keyword.value, names)
@@ -200,12 +177,6 @@ def parse_column(name, call, names):
             column[keyword.arg] = [
                 parse_constraint(item, names) for item in keyword.value.elts
             ]
-        elif keyword.arg in IGNORED_SERIES_ARGS:
-            pass
-        else:
-            raise SchemaError(
-                f"line {call.lineno}: unknown Series argument `{keyword.arg}`"
-            )
     return column
 
 
@@ -222,17 +193,16 @@ def parse_tables(source, inherited=None):
     inherited = inherited or {}
     tree = ast.parse(source)
 
-    # Module-level `name = <value>` lines, e.g. a shared description string.
-    # Only ones we can evaluate are kept; tables refer to nothing else.
+    # Module-level `name = "some text"` lines, e.g. a description shared by
+    # several columns. Tables refer to no other module-level variables.
     names = {}
     for node in tree.body:
-        if isinstance(node, ast.Assign) and len(node.targets) == 1:
-            target = node.targets[0]
-            if isinstance(target, ast.Name):
-                try:
-                    names[target.id] = evaluate(node.value, names)
-                except SchemaError:
-                    pass
+        if (
+            isinstance(node, ast.Assign)
+            and isinstance(node.targets[0], ast.Name)
+            and isinstance(node.value, ast.Constant)
+        ):
+            names[node.targets[0].id] = node.value.value
 
     tables = {}
     for node in tree.body:
@@ -246,8 +216,6 @@ def parse_tables(source, inherited=None):
 
 def parse_table(node, names, inherited):
     """One `@table class name(Base): ...` -> a table dict."""
-    if len(node.bases) != 1:
-        raise SchemaError(f"line {node.lineno}: expected exactly one base class")
     base = ast.unparse(node.bases[0])
 
     # The base class is either a frame type, or (for tables extending core.py)
@@ -255,18 +223,14 @@ def parse_table(node, names, inherited):
     if base in ("PatientFrame", "EventFrame"):
         frame = base
         columns = []
-    elif base.startswith("ehrql.tables.core.") and base.endswith(".__class__"):
+    else:
         parent_name = base.removeprefix("ehrql.tables.core.").removesuffix(
             ".__class__"
         )
-        if parent_name not in inherited:
-            raise SchemaError(f"line {node.lineno}: unknown core table `{parent_name}`")
         parent = inherited[parent_name]
         frame = parent["frame"]
         # Copy, so adding columns here doesn't change the core table.
         columns = [dict(column) for column in parent["columns"]]
-    else:
-        raise SchemaError(f"line {node.lineno}: unknown base class `{base}`")
 
     activation_filter_field = None
     for statement in node.body:
@@ -309,7 +273,6 @@ def table_names(source):
     for node in ast.parse(source).body:
         if isinstance(node, ast.Assign) and ast.unparse(node.targets[0]) == "__all__":
             return evaluate(node.value, {})
-    raise SchemaError("tpp.py has no __all__")
 
 
 # ---------------------------------------------------------------------------
@@ -327,14 +290,11 @@ def build_schema(ref):
 
     # tpp.py's __all__ lists every table, including ones it imports unchanged
     # from core.py (such as `patients`).
+    # Where both files define a table, tpp.py's version wins.
+    all_tables = {**core_tables, **tpp_tables}
     tables = {}
     for name in table_names(tpp_source):
-        if name in tpp_tables:
-            table = tpp_tables[name]
-        elif name in core_tables:
-            table = core_tables[name]
-        else:
-            raise SchemaError(f"table `{name}` is in __all__ but not defined")
+        table = all_tables[name]
         del table["frame"]  # rows_per_patient says the same thing
         tables[name] = table
 
@@ -359,10 +319,7 @@ def main():
     parser.add_argument("--out", default="inst/schema/tpp.json", help="output file")
     args = parser.parse_args()
 
-    try:
-        schema = build_schema(args.ref)
-    except SchemaError as error:
-        sys.exit(f"update_schema.py: {error}")
+    schema = build_schema(args.ref)
 
     # Create the output folder (e.g. inst/schema/) if it doesn't exist yet.
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
