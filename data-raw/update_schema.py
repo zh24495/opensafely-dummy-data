@@ -208,7 +208,7 @@ def parse_tables(source, inherited=None):
     for node in tree.body:
         if not isinstance(node, ast.ClassDef):
             continue
-        if "table" not in [ast.unparse(d) for d in node.decorator_list]:
+        if "table" not in [ast.unparse(decorator) for decorator in node.decorator_list]:
             continue
         tables[node.name] = parse_table(node, names, inherited)
     return tables
@@ -249,7 +249,7 @@ def parse_table(node, names, inherited):
             column = parse_column(name, statement.value, names)
             # A redefined column replaces the inherited one in place;
             # a new column goes on the end.
-            existing = [c["name"] for c in columns]
+            existing = [existing_column["name"] for existing_column in columns]
             if name in existing:
                 columns[existing.index(name)] = column
             else:
@@ -327,7 +327,7 @@ def main():
         json.dump(schema, file, indent=2, ensure_ascii=False)
         file.write("\n")
 
-    n_columns = sum(len(t["columns"]) for t in schema["tables"].values())
+    n_columns = sum(len(table["columns"]) for table in schema["tables"].values())
     print(
         f"Wrote {len(schema['tables'])} tables ({n_columns} columns) "
         f"from {REPO}@{schema['source']['commit'][:7]} to {args.out}"

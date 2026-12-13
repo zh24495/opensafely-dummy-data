@@ -216,16 +216,16 @@ tpp_schema_version <- function() {
 #' tables[tables$registration_bound, ]
 tpp_tables <- function() {
   tables <- tpp_schema()$tables
-  date_column <- vapply(tables, function(t) {
-    if (is.null(t$registration_date_column)) NA_character_ else t$registration_date_column
+  date_column <- vapply(tables, function(table) {
+    if (is.null(table$registration_date_column)) NA_character_ else table$registration_date_column
   }, "")
 
   data.table(
     table = names(tables),
-    rows_per_patient = vapply(tables, function(t) t$rows_per_patient, ""),
+    rows_per_patient = vapply(tables, function(table) table$rows_per_patient, ""),
     registration_bound = !is.na(date_column),
     registration_date_column = unname(date_column),
-    n_columns = vapply(tables, function(t) length(t$columns) + 1L, 0L)
+    n_columns = vapply(tables, function(table) length(table$columns) + 1L, 0L)
   )
 }
 
@@ -249,18 +249,18 @@ tpp_tables <- function() {
 #' tpp_columns("apcs")[, c("column", "type", "dummy_data_constraints")]
 tpp_columns <- function(table) {
   columns <- table_columns(table)
-  types <- vapply(columns, function(c) c$type, "")
+  types <- vapply(columns, function(column) column$type, "")
 
   data.table(
-    column = vapply(columns, function(c) c$name, ""),
+    column = vapply(columns, function(column) column$name, ""),
     type = types,
     r_class = vapply(types, r_class, "", USE.NAMES = FALSE),
-    constraints = vapply(columns, function(c) {
-      describe_constraints(c$constraints, c$type)
+    constraints = vapply(columns, function(column) {
+      describe_constraints(column$constraints, column$type)
     }, ""),
-    dummy_data_constraints = vapply(columns, function(c) {
-      describe_constraints(c$dummy_data_constraints, c$type)
+    dummy_data_constraints = vapply(columns, function(column) {
+      describe_constraints(column$dummy_data_constraints, column$type)
     }, ""),
-    description = vapply(columns, function(c) c$description, "")
+    description = vapply(columns, function(column) column$description, "")
   )
 }

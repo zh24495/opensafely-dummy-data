@@ -18,8 +18,8 @@ test_that("an unknown table name gives a clear error", {
 })
 
 test_that("every schema type maps to an R class", {
-  types <- unique(unlist(lapply(tpp_schema()$tables, function(t) {
-    vapply(t$columns, function(c) c$type, "")
+  types <- unique(unlist(lapply(tpp_schema()$tables, function(table) {
+    vapply(table$columns, function(column) column$type, "")
   })))
   expect_no_error(vapply(types, r_class, ""))
   expect_equal(r_class("SNOMEDCTCode"), "character")
@@ -30,8 +30,8 @@ test_that("every schema type maps to an R class", {
 # conform() ------------------------------------------------------------------
 
 test_that("conform() adds missing columns and orders them like the schema", {
-  x <- data.frame(dmd_code = "123", patient_id = 1L)
-  out <- conform(x, "medications")
+  dummy_data <- data.frame(dmd_code = "123", patient_id = 1L)
+  out <- conform(dummy_data, "medications")
 
   expect_s3_class(out, "data.table")
   expect_named(out, c("patient_id", "date", "dmd_code", "consultation_id"))
@@ -40,13 +40,13 @@ test_that("conform() adds missing columns and orders them like the schema", {
 })
 
 test_that("conform() gives every column its R class", {
-  x <- data.frame(
+  dummy_data <- data.frame(
     patient_id = 1,                      # double
     date_of_birth = "1980-01-01",        # character
     sex = factor("female"),              # factor
     date_of_death = NA                   # logical NA
   )
-  out <- conform(x, "patients")
+  out <- conform(dummy_data, "patients")
 
   expect_type(out$patient_id, "integer")
   expect_s3_class(out$date_of_birth, "Date")
@@ -56,8 +56,8 @@ test_that("conform() gives every column its R class", {
 })
 
 test_that("conform() keeps codes as character, with leading zeros", {
-  x <- data.frame(patient_id = 1L, snomedct_code = "0123")
-  out <- conform(x, "clinical_events")
+  dummy_data <- data.frame(patient_id = 1L, snomedct_code = "0123")
+  out <- conform(dummy_data, "clinical_events")
   expect_equal(out$snomedct_code, "0123")
 })
 
@@ -69,15 +69,15 @@ test_that("conform() works on a table with no rows", {
 })
 
 test_that("conform() doesn't change a data.table passed to it", {
-  x <- data.table::data.table(patient_id = 1, sex = "male")
-  before <- data.table::copy(x)
-  conform(x, "patients")
-  expect_identical(x, before)
+  dummy_data <- data.table::data.table(patient_id = 1, sex = "male")
+  before <- data.table::copy(dummy_data)
+  conform(dummy_data, "patients")
+  expect_identical(dummy_data, before)
 })
 
 test_that("conform() leaves out columns the schema doesn't have", {
-  x <- data.frame(patient_id = 1L, dmd_cod = "123")
-  out <- conform(x, "medications")
+  dummy_data <- data.frame(patient_id = 1L, dmd_cod = "123")
+  out <- conform(dummy_data, "medications")
   expect_named(out, c("patient_id", "date", "dmd_code", "consultation_id"))
 })
 
