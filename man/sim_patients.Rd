@@ -48,10 +48,6 @@ OpenSAFELY data. Deaths are then simulated one year of the study window at
 a time: each living patient's chance of dying that year comes from
 \code{death_rate}, worked out at their age that year. So nobody dies before
 \code{start_date} or after \code{end_date}.
-
-The default age distribution is normal with mean 45 and standard deviation
-24, which gives about 3\% of patients a negative age: a date of birth after
-\code{end_date}. These patients never die in the study window.
 }
 \examples{
 set.seed(1)

@@ -1,7 +1,7 @@
 # Reading the schema ---------------------------------------------------------
 
 test_that("the schema loads with every tpp table", {
-  schema <- tpp_schema()
+  schema <- load_schema()
   expect_named(schema, c("source", "tables"))
   expect_length(schema$tables, 29)
   expect_true(all(c("patients", "medications", "apcs") %in% names(schema$tables)))
@@ -14,11 +14,11 @@ test_that("table_spec() returns one table", {
 })
 
 test_that("an unknown table name gives a clear error", {
-  expect_error(tpp_columns("medication"), "`table` must be a table in the tpp schema")
+  expect_error(schema_columns("medication"), "`table` must be a table in the tpp schema")
 })
 
 test_that("every schema type maps to an R class", {
-  types <- unique(unlist(lapply(tpp_schema()$tables, function(table) {
+  types <- unique(unlist(lapply(load_schema()$tables, function(table) {
     vapply(table$columns, function(column) column$type, "")
   })))
   expect_no_error(vapply(types, r_class, ""))
@@ -83,15 +83,15 @@ test_that("conform() leaves out columns the schema doesn't have", {
 
 # Exported functions ---------------------------------------------------------
 
-test_that("tpp_schema_version() says which ehrQL commit the schema is from", {
-  version <- tpp_schema_version()
+test_that("schema_version() says which ehrQL commit the schema is from", {
+  version <- schema_version()
   expect_equal(version$repository, "opensafely-core/ehrql")
   expect_match(version$commit, "^[0-9a-f]{40}$")
   expect_match(version$retrieved, "^\\d{4}-\\d{2}-\\d{2}$")
 })
 
-test_that("tpp_tables() lists every table", {
-  tables <- tpp_tables()
+test_that("schema_tables() lists every table", {
+  tables <- schema_tables()
   expect_s3_class(tables, "data.table")
   expect_equal(nrow(tables), 29)
   expect_named(tables, c(
@@ -106,8 +106,8 @@ test_that("tpp_tables() lists every table", {
   expect_equal(tables[table == "patients", rows_per_patient], "one")
 })
 
-test_that("tpp_columns() describes each column, patient_id first", {
-  columns <- tpp_columns("patients")
+test_that("schema_columns() describes each column, patient_id first", {
+  columns <- schema_columns("patients")
   expect_s3_class(columns, "data.table")
   expect_equal(columns$column, c("patient_id", "date_of_birth", "sex", "date_of_death"))
   expect_equal(columns$r_class, c("integer", "Date", "character", "Date"))
@@ -122,8 +122,8 @@ test_that("tpp_columns() describes each column, patient_id first", {
   )
 })
 
-test_that("tpp_columns() describes ranges and date ordering", {
-  columns <- tpp_columns("apcs")
+test_that("schema_columns() describes ranges and date ordering", {
+  columns <- schema_columns("apcs")
   expect_equal(
     columns[column == "discharge_date", dummy_data_constraints],
     "on or after 2016-04-01; on or after admission_date"
@@ -131,7 +131,7 @@ test_that("tpp_columns() describes ranges and date ordering", {
 })
 
 test_that("every constraint in the schema can be described", {
-  for (table in names(tpp_schema()$tables)) {
-    expect_no_error(tpp_columns(table))
+  for (table in names(load_schema()$tables)) {
+    expect_no_error(schema_columns(table))
   }
 })

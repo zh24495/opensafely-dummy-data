@@ -7,7 +7,7 @@ end_date <- as.Date("2024-12-31")
 test_that("sim_patients() returns the ehrQL patients columns, in order, with the right classes", {
   set.seed(1)
   patients <- sim_patients(100)
-  columns <- tpp_columns("patients")
+  columns <- schema_columns("patients")
 
   expect_s3_class(patients, "data.table")
   expect_named(patients, columns$column)
@@ -26,6 +26,12 @@ test_that("sim_patients() meets the schema's constraints", {
   expect_true(all(format(patients$date_of_birth, "%d") == "01"))
   expect_false(anyNA(patients$sex))
   expect_true(all(patients$sex %in% c("female", "male", "intersex", "unknown")))
+})
+
+
+test_that("sim_patients() makes a valid patients table", {
+  set.seed(12)
+  expect_valid(list(patients = sim_patients(2000)))
 })
 
 

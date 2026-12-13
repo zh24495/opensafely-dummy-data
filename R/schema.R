@@ -9,7 +9,7 @@
 # Reading the schema -----------------------------------------------------
 
 # The whole tpp schema, as a nested list
-tpp_schema <- function() {
+load_schema <- function() {
   path <- system.file("schema", "tpp.json", package = "DummyOpenSAFELY")
   jsonlite::read_json(path, simplifyVector = FALSE)
 }
@@ -20,11 +20,11 @@ tpp_schema <- function() {
 # Returns a list with `rows_per_patient`, `registration_date_column` (`NULL`
 #   if the table isn't registration-bound) and `columns`.
 table_spec <- function(table) {
-  tables <- tpp_schema()$tables
+  tables <- load_schema()$tables
   if (!table %in% names(tables)) {
     stop(
       "`table` must be a table in the tpp schema, not \"", table, "\". ",
-      "See `tpp_tables()` for the list.",
+      "See `schema_tables()` for the list.",
       call. = FALSE
     )
   }
@@ -192,11 +192,11 @@ describe_constraints <- function(constraints, type) {
 #'   date for each source file (`files`), and the date it was `retrieved`.
 #' @export
 #' @examples
-#' version <- tpp_schema_version()
+#' version <- schema_version()
 #' version$commit
 #' version$retrieved
-tpp_schema_version <- function() {
-  tpp_schema()$source
+schema_version <- function() {
+  load_schema()$source
 }
 
 #' The tables in the tpp schema
@@ -211,11 +211,11 @@ tpp_schema_version <- function() {
 #'   * `n_columns`: the number of columns, including `patient_id`.
 #' @export
 #' @examples
-#' tables <- tpp_tables()
+#' tables <- schema_tables()
 #' tables
 #' tables[tables$registration_bound, ]
-tpp_tables <- function() {
-  tables <- tpp_schema()$tables
+schema_tables <- function() {
+  tables <- load_schema()$tables
   date_column <- vapply(tables, function(table) {
     if (is.null(table$registration_date_column)) NA_character_ else table$registration_date_column
   }, "")
@@ -231,7 +231,7 @@ tpp_tables <- function() {
 
 #' The columns of one tpp table
 #'
-#' @param table A table name; see [tpp_tables()].
+#' @param table A table name; see [schema_tables()].
 #' @return A data.table with one row per column, in the order the column
 #'   appears in dummy data files:
 #'   * `column`: its name;
@@ -245,9 +245,9 @@ tpp_tables <- function() {
 #'   `patient_id` comes first. ehrQL doesn't declare it, but every table has it.
 #' @export
 #' @examples
-#' tpp_columns("patients")
-#' tpp_columns("apcs")[, c("column", "type", "dummy_data_constraints")]
-tpp_columns <- function(table) {
+#' schema_columns("patients")
+#' schema_columns("apcs")[, c("column", "type", "dummy_data_constraints")]
+schema_columns <- function(table) {
   columns <- table_columns(table)
   types <- vapply(columns, function(column) column$type, "")
 
