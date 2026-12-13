@@ -1,0 +1,2214 @@
+{
+  "source": {
+    "repository": "opensafely-core/ehrql",
+    "ref": "main",
+    "commit": "9f998a21d707eac71260d83241aeee532236cc03",
+    "files": {
+      "ehrql/tables/tpp.py": {
+        "sha": "4040e7b03126600f2811979f08bf84e1a4d2b4ed",
+        "date": "2026-09-24T14:16:08Z"
+      },
+      "ehrql/tables/core.py": {
+        "sha": "6eae6c921eaba32cf4a26ad62050ff998de08cba",
+        "date": "2026-10-30T10:46:33Z"
+      }
+    },
+    "retrieved": "2026-12-13"
+  },
+  "tables": {
+    "addresses": {
+      "rows_per_patient": "many",
+      "registration_date_column": null,
+      "columns": [
+        {
+          "name": "address_id",
+          "type": "int",
+          "description": "Unique address identifier.",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "start_date",
+          "type": "date",
+          "description": "Date patient moved to address.",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "end_date",
+          "type": "date",
+          "description": "Date patient moved out of address.",
+          "constraints": [],
+          "dummy_data_constraints": [
+            {
+              "type": "DateAfter",
+              "column_names": [
+                "start_date"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "address_type",
+          "type": "int",
+          "description": "\n            Type of address:\n\n            * 0 - Permanent\n            * 1 - Temporary\n            * 3 - Correspondence only\n        ",
+          "constraints": [
+            {
+              "type": "Categorical",
+              "values": [
+                0,
+                1,
+                3
+              ]
+            }
+          ],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "rural_urban_classification",
+          "type": "int",
+          "description": "\n            Rural urban classification:\n\n            * 1 - Urban major conurbation\n            * 2 - Urban minor conurbation\n            * 3 - Urban city and town\n            * 4 - Urban city and town in a sparse setting\n            * 5 - Rural town and fringe\n            * 6 - Rural town and fringe in a sparse setting\n            * 7 - Rural village and dispersed\n            * 8 - Rural village and dispersed in a sparse setting\n        ",
+          "constraints": [
+            {
+              "type": "ClosedRange",
+              "minimum": 1,
+              "maximum": 8
+            }
+          ],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "imd_rounded",
+          "type": "int",
+          "description": "\n            [Index of Multiple Deprivation][addresses_imd] (IMD)\n            rank of each lower layer super output area (LSOA), rounded to the nearest 100, where\n            lower values represent more deprived areas. E.g. 1 is the most deprived LSOA in the country\n            and 32,844 is the least deprived (though in this field these are rounded to 0 and 32,800\n            respectively)\n\n            [addresses_imd]: https://www.gov.uk/government/statistics/english-indices-of-deprivation-2019\n        ",
+          "constraints": [
+            {
+              "type": "ClosedRange",
+              "minimum": 0,
+              "maximum": 32800,
+              "step": 100
+            }
+          ],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "msoa_code",
+          "type": "str",
+          "description": "Middle Layer Super Output Areas (MSOA) code.",
+          "constraints": [
+            {
+              "type": "Regex",
+              "regex": "E020[0-9]{5}"
+            }
+          ],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "has_postcode",
+          "type": "bool",
+          "description": "Indicating whether a valid postcode is recorded for the patient.",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "care_home_is_potential_match",
+          "type": "bool",
+          "description": "Indicating whether the patient's address matched with a care home, using TPP's algorithm.",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "care_home_requires_nursing",
+          "type": "bool",
+          "description": "Indicating whether the patient's address matched with a care home that required nursing.",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "care_home_does_not_require_nursing",
+          "type": "bool",
+          "description": "Indicating whether the patient's address matched with a care home that did not require nursing.",
+          "constraints": [],
+          "dummy_data_constraints": []
+        }
+      ]
+    },
+    "apcs": {
+      "rows_per_patient": "many",
+      "registration_date_column": null,
+      "columns": [
+        {
+          "name": "apcs_ident",
+          "type": "int",
+          "description": "Unique identifier for the spell used across the APCS tables.",
+          "constraints": [
+            {
+              "type": "NotNull"
+            }
+          ],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "admission_date",
+          "type": "date",
+          "description": "The admission date of the hospital provider spell.",
+          "constraints": [],
+          "dummy_data_constraints": [
+            {
+              "type": "GeneralRange",
+              "minimum": "2016-04-01"
+            }
+          ]
+        },
+        {
+          "name": "discharge_date",
+          "type": "date",
+          "description": "The date of discharge from a hospital provider spell.",
+          "constraints": [],
+          "dummy_data_constraints": [
+            {
+              "type": "GeneralRange",
+              "minimum": "2016-04-01"
+            },
+            {
+              "type": "DateAfter",
+              "column_names": [
+                "admission_date"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "discharge_destination",
+          "type": "str",
+          "description": "The destination of a patient on completion of a hospital provider spell, or that the patient died or was a stillbirth. The code is a 2 character string (e.g. 19 = usual place of residence, 54 = NHS run care home). Refer to [this documentation](https://docs.opensafely.org/data-sources/apc/#discharge-destination-reference-table) for a full list of codes.",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "discharge_method",
+          "type": "str",
+          "description": "The method of discharge from a hospital provider spell. Currently the code is a 1 character string (e.g. 1 = discharged on clinical advice, 4 = died). Refer to [this documentation](https://www.datadictionary.nhs.uk/attributes/discharge_method.html) for a full list of codes.",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "spell_core_hrg_sus",
+          "type": "str",
+          "description": "The core Healthcare Resource Group (HRG) code for the spell according to the derivations made by NHS Digital prior to import to the National Commissioning Data Repository (NCDR). HRGs are used to assign baseline tariff costs.",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "admission_method",
+          "type": "str",
+          "description": "Code identifying admission method. Refer to [APCS data source documentation](https://docs.opensafely.org/data-sources/apc/) for details of codes.",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "primary_diagnosis",
+          "type": "ICD10Code",
+          "description": "Code indicating primary diagnosis. The primary diagnosis of a spell is determined during post-hoc processing of data for financial purposes. In most cases it is the main diagnosis associated with the most costly element of care received during a hospital provider spell.",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "secondary_diagnosis",
+          "type": "ICD10Code",
+          "description": "Code indicating secondary diagnosis. We do not recommend using this variable as its relationship to the order of diagnoses is unknown. All secondary diagnoses are available, along with the primary diagnosis, in the all_diagnoses field below.",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "all_diagnoses",
+          "type": "ICD10MultiCodeString",
+          "description": "\n            List of all diagnoses as ICD-10 codes.\n\n            Note that the codes are not quite in the standard ICD-10 format in that they\n            omit the dot character e.g. instead of `I80.1` it will be written `I801`.\n\n            The codes are arranged in clusters separated by commas, with each cluster\n            separated by two pipe characters (`||`). These separators may or may not be\n            surrounded by spaces. For example:\n\n                ||E119 ,J849 ,K869 ,M069 ,Z824 ,Z867 ||I801 ,I802 ,N179 ,N183\n\n            A hospital \"spell\" is made up of 1 or more \"episodes\". The `||` is the separator\n            between episodes. I.e. the example above is a spell of two episodes with 6\n            diagnosis codes recorded in the first episode, and 4 recorded in the second.\n\n            This field can be queried using the\n            [`contains`](../../reference/language.md#MultiCodeStringEventSeries.contains) method.\n            This uses simple substring matching to find a code anywhere inside the\n            field.  For example, to match the code `N17.1` (Acute renal failure with\n            acute cortical necrosis) you could use:\n            ```python\n            apcs.where(apcs.all_diagnoses.contains(\"N171\"))\n            ```\n\n            You can take advantage of the hierarchical structure of ICD-10 by searching\n            the just the prefix of a code. For example to match all N17 (Acute renal\n            failure) codes you could use:\n            ```python\n            apcs.where(apcs.all_diagnoses.contains(\"N17\"))\n            ```\n\n            Finally there is also\n            [`contains_any_of`](../../reference/language.md#MultiCodeStringEventSeries.contains_any_of).\n            So if you were looking for any of a list of ICD10 codes called `icd10_diagnosis_codes` you\n            could do:\n            ```python\n            apcs.where(apcs.all_diagnoses.contains_any_of(icd10_diagnosis_list))\n            ```\n        ",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "all_procedures",
+          "type": "OPCS4MultiCodeString",
+          "description": "\n            List of all procedures as OPCS-4 codes.\n\n            Note that the codes are not quite in the standard OPCS-4 format in that they\n            omit the dot character e.g. instead of `W23.2` it will be written `W232`.\n\n            The codes are arranged in clusters separated by commas, with each cluster\n            separated by two pipe characters (`||`). These separators may or may not be\n            surrounded by spaces. For example:\n\n                ||E851,T124,X403||Y532,Z921\n\n            A hospital \"spell\" is made up of 1 or more \"episodes\". The `||` is the separator\n            between episodes. I.e. the example above is a spell of two episodes with 3\n            procedure codes recorded in the first episode, and 2 recorded in the second.\n\n            This field can be queried using the\n            [`contains`](../../reference/language.md#MultiCodeStringEventSeries.contains) method.\n            This uses simple substring matching to find a code anywhere inside the\n            field.  For example, to match the code `W23.2` (Secondary open reduction of\n            fracture of bone and extramedullary fixation HFQ) you could use:\n            ```python\n            apcs.where(apcs.all_procedures.contains(\"W232\"))\n            ```\n\n            You can take advantage of the hierarchical structure of OPCS-4 by searching\n            the just the prefix of a code. For example to match all X30 (Injection of therapeutic substance)\n            codes you could use:\n            ```python\n            apcs.where(apcs.all_procedures.contains(\"X30\"))\n            ```\n\n            Finally there is also\n            [`contains_any_of`](../../reference/language.md#MultiCodeStringEventSeries.contains_any_of).\n            So if you were looking for any of a list of OPCS-4 codes called `opcs4_procedure_codes` you\n            could do:\n            ```python\n            apcs.where(apcs.all_procedures.contains_any_of(opcs4_procedure_list))\n            ```\n        ",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "days_in_critical_care",
+          "type": "int",
+          "description": "Number of days spent in critical care. This is counted in number of days (or part-days) not the number of nights as per normal \"length of stay\" calculations. Note the definition of critical care may vary between trusts. ",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "patient_classification",
+          "type": "str",
+          "description": "Refer to [APCS data source documentation](https://docs.opensafely.org/data-sources/apc/) for details.",
+          "constraints": [],
+          "dummy_data_constraints": []
+        }
+      ]
+    },
+    "apcs_cost": {
+      "rows_per_patient": "many",
+      "registration_date_column": null,
+      "columns": [
+        {
+          "name": "apcs_ident",
+          "type": "int",
+          "description": "Unique identifier for the spell used across the APCS tables.",
+          "constraints": [
+            {
+              "type": "NotNull"
+            }
+          ],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "grand_total_payment_mff",
+          "type": "float",
+          "description": "The grand total payment for the activity (`Net_SLA_Payment + Tariff_MFF_Payment`) where SLA = service level agreement, i.e. all contractual payments which is national tariff for the type of activity **plus** any additional payments **minus** any applicable deductions. MFF = Market Forces Factor, a geography-based cost adjustment).",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "tariff_initial_amount",
+          "type": "float",
+          "description": "The base national tariff.",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "tariff_total_payment",
+          "type": "float",
+          "description": "The total payment according to the national tariff.",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "admission_date",
+          "type": "date",
+          "description": "The admission date of the hospital provider spell.",
+          "constraints": [],
+          "dummy_data_constraints": [
+            {
+              "type": "GeneralRange",
+              "minimum": "2016-04-01"
+            }
+          ]
+        },
+        {
+          "name": "discharge_date",
+          "type": "date",
+          "description": "The date of discharge from a hospital provider spell.",
+          "constraints": [],
+          "dummy_data_constraints": [
+            {
+              "type": "GeneralRange",
+              "minimum": "2016-04-01"
+            },
+            {
+              "type": "DateAfter",
+              "column_names": [
+                "admission_date"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "appointments": {
+      "rows_per_patient": "many",
+      "registration_date_column": "booked_date",
+      "columns": [
+        {
+          "name": "booked_date",
+          "type": "date",
+          "description": "The date the appointment was booked",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "start_date",
+          "type": "date",
+          "description": "The date the appointment was due to start",
+          "constraints": [],
+          "dummy_data_constraints": [
+            {
+              "type": "DateAfter",
+              "column_names": [
+                "booked_date"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "seen_date",
+          "type": "date",
+          "description": "The date the patient was seen",
+          "constraints": [],
+          "dummy_data_constraints": [
+            {
+              "type": "DateAfter",
+              "column_names": [
+                "booked_date",
+                "start_date"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "status",
+          "type": "str",
+          "description": "The status of the appointment",
+          "constraints": [
+            {
+              "type": "Categorical",
+              "values": [
+                "Booked",
+                "Arrived",
+                "Did Not Attend",
+                "In Progress",
+                "Finished",
+                "Requested",
+                "Blocked",
+                "Visit",
+                "Waiting",
+                "Cancelled by Patient",
+                "Cancelled by Unit",
+                "Cancelled by Other Service",
+                "No Access Visit",
+                "Cancelled Due To Death",
+                "Patient Walked Out"
+              ]
+            }
+          ],
+          "dummy_data_constraints": []
+        }
+      ]
+    },
+    "clinical_events": {
+      "rows_per_patient": "many",
+      "registration_date_column": "date",
+      "columns": [
+        {
+          "name": "date",
+          "type": "date",
+          "description": "",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "snomedct_code",
+          "type": "SNOMEDCTCode",
+          "description": "",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "ctv3_code",
+          "type": "CTV3Code",
+          "description": "",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "numeric_value",
+          "type": "float",
+          "description": "",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "consultation_id",
+          "type": "int",
+          "description": "ID of the [consultation](#appointments-vs-consultations) associated with this event",
+          "constraints": [],
+          "dummy_data_constraints": []
+        }
+      ]
+    },
+    "clinical_events_ranges": {
+      "rows_per_patient": "many",
+      "registration_date_column": "date",
+      "columns": [
+        {
+          "name": "date",
+          "type": "date",
+          "description": "",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "snomedct_code",
+          "type": "SNOMEDCTCode",
+          "description": "",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "ctv3_code",
+          "type": "CTV3Code",
+          "description": "",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "numeric_value",
+          "type": "float",
+          "description": "",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "lower_bound",
+          "type": "float",
+          "description": "\n            The lower bound of the reference range associated with an event's\n            numeric_value\n        ",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "upper_bound",
+          "type": "float",
+          "description": "\n            The upper bound of the reference range associated with an event's\n            numeric_value\n        ",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "comparator",
+          "type": "str",
+          "description": "\n            If an event's numeric_value is returned with a comparator, e.g. as '<9.5',\n            then this column contains that comparator\n        ",
+          "constraints": [
+            {
+              "type": "Categorical",
+              "values": [
+                "~",
+                "=",
+                ">=",
+                ">",
+                "<",
+                "<="
+              ]
+            }
+          ],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "consultation_id",
+          "type": "int",
+          "description": "ID of the [consultation](#appointments-vs-consultations) associated with this event",
+          "constraints": [],
+          "dummy_data_constraints": []
+        }
+      ]
+    },
+    "covid_therapeutics": {
+      "rows_per_patient": "many",
+      "registration_date_column": null,
+      "columns": [
+        {
+          "name": "covid_indication",
+          "type": "str",
+          "description": "Treatment setting/indication.",
+          "constraints": [
+            {
+              "type": "Categorical",
+              "values": [
+                "non_hospitalised",
+                "hospitalised_with",
+                "hospital_onset"
+              ]
+            }
+          ],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "current_status",
+          "type": "str",
+          "description": "Status of form/application.",
+          "constraints": [
+            {
+              "type": "Categorical",
+              "values": [
+                "Approved",
+                "Treatment Complete",
+                "Treatment Not Started",
+                "Treatment Stopped"
+              ]
+            }
+          ],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "intervention",
+          "type": "str",
+          "description": "\n            Intervention or therapeutic name. Expected to be one of:\n\n             * Baricitinib\n             * Casirivimab and imdevimab\n             * Molnupiravir\n             * Paxlovid\n             * Remdesivir\n             * sarilumab (sic)\n             * Sotrovimab\n             * Tocilizumab\n        ",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "received",
+          "type": "date",
+          "description": "Date form submitted.",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "region",
+          "type": "str",
+          "description": "\n            NHS England region in which the CMDU submitting the form is located.\n        ",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "risk_cohort",
+          "type": "str",
+          "description": "\n            High-risk group to which the patient was considered to belong. Derived from\n            tick-boxes. Multiple groups can be selected and will be comma separated,\n            e.g. `liver disease,rare neurological conditions`.\n\n            This series only contains data for events where the intervention was one of\n            Sotroviman, Molnupiravir, or Casirivimab & imdevimab.\n\n            The available groups as at the time of writing are listed below. However\n            note that the precise wording used has changed over time and so filtering by\n            a specific disease name may not be reliable.\n\n             * `Downs syndrome`\n             * `HIV or AIDS`\n             * `IMID`\n             * `haematologic malignancy`\n             * `haematological diseases`\n             * `immune deficiencies`\n             * `liver disease`\n             * `primary immune deficiencies`\n             * `rare neurological conditions`\n             * `rare neurological diseases`\n             * `renal disease`\n             * `sickle cell disease`\n             * `solid cancer`\n             * `solid organ recipients`\n             * `stem cell transplant recipients`\n        ",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "treatment_start_date",
+          "type": "date",
+          "description": "\n            Entered by the clinician and can represent either a future planned start\n            date or a past date at the time of form submission.\n        ",
+          "constraints": [],
+          "dummy_data_constraints": []
+        }
+      ]
+    },
+    "decision_support_values": {
+      "rows_per_patient": "many",
+      "registration_date_column": null,
+      "columns": [
+        {
+          "name": "calculation_date",
+          "type": "date",
+          "description": "Date of calculation for the decision support algorithm.",
+          "constraints": [],
+          "dummy_data_constraints": [
+            {
+              "type": "NotNull"
+            },
+            {
+              "type": "Categorical",
+              "values": [
+                "2020-12-08"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "numeric_value",
+          "type": "float",
+          "description": "The value computed by the decision support algorithm",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "algorithm_description",
+          "type": "str",
+          "description": "The description of the decision support algorithm.",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "algorithm_version",
+          "type": "str",
+          "description": "The version of the decision support algorithm.",
+          "constraints": [],
+          "dummy_data_constraints": []
+        }
+      ]
+    },
+    "ec": {
+      "rows_per_patient": "many",
+      "registration_date_column": null,
+      "columns": [
+        {
+          "name": "ec_ident",
+          "type": "int",
+          "description": "Unique identifier for the attendance used across the EC tables.",
+          "constraints": [
+            {
+              "type": "NotNull"
+            }
+          ],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "arrival_date",
+          "type": "date",
+          "description": "The date the patient self presented at the accident & emergency department, or arrived in an ambulance at the accident & emergency department.",
+          "constraints": [],
+          "dummy_data_constraints": [
+            {
+              "type": "GeneralRange",
+              "minimum": "2017-10-01"
+            }
+          ]
+        },
+        {
+          "name": "sus_hrg_code",
+          "type": "str",
+          "description": "The core Healthcare Resource Group (HRG) code derived by sus+, used for tariff application.",
+          "constraints": [
+            {
+              "type": "Regex",
+              "regex": "[a-zA-Z]{2}[0-9]{2}[a-zA-Z]"
+            }
+          ],
+          "dummy_data_constraints": []
+        }
+      ]
+    },
+    "ec_cost": {
+      "rows_per_patient": "many",
+      "registration_date_column": null,
+      "columns": [
+        {
+          "name": "ec_ident",
+          "type": "int",
+          "description": "Unique identifier for the attendance used across the EC tables.",
+          "constraints": [
+            {
+              "type": "NotNull"
+            }
+          ],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "grand_total_payment_mff",
+          "type": "float",
+          "description": "The grand total payment for the activity (`Net_SLA_Payment + Tariff_MFF_Payment`) where SLA = service level agreement, i.e. all contractual payments which is national tariff for the type of activity **plus** any additional payments **minus** any applicable deductions. MFF = Market Forces Factor, a geography-based cost adjustment).",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "tariff_total_payment",
+          "type": "float",
+          "description": "The total payment according to the national tariff.",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "arrival_date",
+          "type": "date",
+          "description": "The date the patient self presented at the accident & emergency department, or arrived in an ambulance at the accident & emergency department.",
+          "constraints": [],
+          "dummy_data_constraints": [
+            {
+              "type": "GeneralRange",
+              "minimum": "2017-10-01"
+            },
+            {
+              "type": "DateAfter",
+              "column_names": [
+                "ec_injury_date"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "ec_decision_to_admit_date",
+          "type": "date",
+          "description": "The date a decision to admit was made (if applicable).",
+          "constraints": [],
+          "dummy_data_constraints": [
+            {
+              "type": "GeneralRange",
+              "minimum": "2017-10-01"
+            },
+            {
+              "type": "DateAfter",
+              "column_names": [
+                "ec_injury_date",
+                "arrival_date"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "ec_injury_date",
+          "type": "date",
+          "description": "The date the patient was injured (if applicable).",
+          "constraints": [],
+          "dummy_data_constraints": [
+            {
+              "type": "GeneralRange",
+              "minimum": "2017-10-01"
+            }
+          ]
+        }
+      ]
+    },
+    "emergency_care_attendances": {
+      "rows_per_patient": "many",
+      "registration_date_column": null,
+      "columns": [
+        {
+          "name": "id",
+          "type": "int",
+          "description": "Unique identifier for the attendance used across the EC tables.",
+          "constraints": [
+            {
+              "type": "NotNull"
+            }
+          ],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "arrival_date",
+          "type": "date",
+          "description": "The date the patient self presented at the accident & emergency department, or arrived in an ambulance at the accident & emergency department.",
+          "constraints": [],
+          "dummy_data_constraints": [
+            {
+              "type": "GeneralRange",
+              "minimum": "2017-10-01"
+            }
+          ]
+        },
+        {
+          "name": "discharge_destination",
+          "type": "SNOMEDCTCode",
+          "description": "The SNOMED CT concept ID which is used to identify the intended destination of the patient following discharge from the emergency care department.",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "diagnosis_01",
+          "type": "SNOMEDCTCode",
+          "description": "The SNOMED CT concept ID which is used to identify the patient diagnosis. Note that only a limited subset of SNOMED CT codes are used; see the [NHS Data Model and Dictionary entry for emergency care diagnosis](https://www.datadictionary.nhs.uk/data_elements/emergency_care_diagnosis__snomed_ct_.html).",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "diagnosis_02",
+          "type": "SNOMEDCTCode",
+          "description": "The SNOMED CT concept ID which is used to identify the patient diagnosis. Note that only a limited subset of SNOMED CT codes are used; see the [NHS Data Model and Dictionary entry for emergency care diagnosis](https://www.datadictionary.nhs.uk/data_elements/emergency_care_diagnosis__snomed_ct_.html).",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "diagnosis_03",
+          "type": "SNOMEDCTCode",
+          "description": "The SNOMED CT concept ID which is used to identify the patient diagnosis. Note that only a limited subset of SNOMED CT codes are used; see the [NHS Data Model and Dictionary entry for emergency care diagnosis](https://www.datadictionary.nhs.uk/data_elements/emergency_care_diagnosis__snomed_ct_.html).",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "diagnosis_04",
+          "type": "SNOMEDCTCode",
+          "description": "The SNOMED CT concept ID which is used to identify the patient diagnosis. Note that only a limited subset of SNOMED CT codes are used; see the [NHS Data Model and Dictionary entry for emergency care diagnosis](https://www.datadictionary.nhs.uk/data_elements/emergency_care_diagnosis__snomed_ct_.html).",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "diagnosis_05",
+          "type": "SNOMEDCTCode",
+          "description": "The SNOMED CT concept ID which is used to identify the patient diagnosis. Note that only a limited subset of SNOMED CT codes are used; see the [NHS Data Model and Dictionary entry for emergency care diagnosis](https://www.datadictionary.nhs.uk/data_elements/emergency_care_diagnosis__snomed_ct_.html).",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "diagnosis_06",
+          "type": "SNOMEDCTCode",
+          "description": "The SNOMED CT concept ID which is used to identify the patient diagnosis. Note that only a limited subset of SNOMED CT codes are used; see the [NHS Data Model and Dictionary entry for emergency care diagnosis](https://www.datadictionary.nhs.uk/data_elements/emergency_care_diagnosis__snomed_ct_.html).",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "diagnosis_07",
+          "type": "SNOMEDCTCode",
+          "description": "The SNOMED CT concept ID which is used to identify the patient diagnosis. Note that only a limited subset of SNOMED CT codes are used; see the [NHS Data Model and Dictionary entry for emergency care diagnosis](https://www.datadictionary.nhs.uk/data_elements/emergency_care_diagnosis__snomed_ct_.html).",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "diagnosis_08",
+          "type": "SNOMEDCTCode",
+          "description": "The SNOMED CT concept ID which is used to identify the patient diagnosis. Note that only a limited subset of SNOMED CT codes are used; see the [NHS Data Model and Dictionary entry for emergency care diagnosis](https://www.datadictionary.nhs.uk/data_elements/emergency_care_diagnosis__snomed_ct_.html).",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "diagnosis_09",
+          "type": "SNOMEDCTCode",
+          "description": "The SNOMED CT concept ID which is used to identify the patient diagnosis. Note that only a limited subset of SNOMED CT codes are used; see the [NHS Data Model and Dictionary entry for emergency care diagnosis](https://www.datadictionary.nhs.uk/data_elements/emergency_care_diagnosis__snomed_ct_.html).",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "diagnosis_10",
+          "type": "SNOMEDCTCode",
+          "description": "The SNOMED CT concept ID which is used to identify the patient diagnosis. Note that only a limited subset of SNOMED CT codes are used; see the [NHS Data Model and Dictionary entry for emergency care diagnosis](https://www.datadictionary.nhs.uk/data_elements/emergency_care_diagnosis__snomed_ct_.html).",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "diagnosis_11",
+          "type": "SNOMEDCTCode",
+          "description": "The SNOMED CT concept ID which is used to identify the patient diagnosis. Note that only a limited subset of SNOMED CT codes are used; see the [NHS Data Model and Dictionary entry for emergency care diagnosis](https://www.datadictionary.nhs.uk/data_elements/emergency_care_diagnosis__snomed_ct_.html).",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "diagnosis_12",
+          "type": "SNOMEDCTCode",
+          "description": "The SNOMED CT concept ID which is used to identify the patient diagnosis. Note that only a limited subset of SNOMED CT codes are used; see the [NHS Data Model and Dictionary entry for emergency care diagnosis](https://www.datadictionary.nhs.uk/data_elements/emergency_care_diagnosis__snomed_ct_.html).",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "diagnosis_13",
+          "type": "SNOMEDCTCode",
+          "description": "The SNOMED CT concept ID which is used to identify the patient diagnosis. Note that only a limited subset of SNOMED CT codes are used; see the [NHS Data Model and Dictionary entry for emergency care diagnosis](https://www.datadictionary.nhs.uk/data_elements/emergency_care_diagnosis__snomed_ct_.html).",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "diagnosis_14",
+          "type": "SNOMEDCTCode",
+          "description": "The SNOMED CT concept ID which is used to identify the patient diagnosis. Note that only a limited subset of SNOMED CT codes are used; see the [NHS Data Model and Dictionary entry for emergency care diagnosis](https://www.datadictionary.nhs.uk/data_elements/emergency_care_diagnosis__snomed_ct_.html).",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "diagnosis_15",
+          "type": "SNOMEDCTCode",
+          "description": "The SNOMED CT concept ID which is used to identify the patient diagnosis. Note that only a limited subset of SNOMED CT codes are used; see the [NHS Data Model and Dictionary entry for emergency care diagnosis](https://www.datadictionary.nhs.uk/data_elements/emergency_care_diagnosis__snomed_ct_.html).",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "diagnosis_16",
+          "type": "SNOMEDCTCode",
+          "description": "The SNOMED CT concept ID which is used to identify the patient diagnosis. Note that only a limited subset of SNOMED CT codes are used; see the [NHS Data Model and Dictionary entry for emergency care diagnosis](https://www.datadictionary.nhs.uk/data_elements/emergency_care_diagnosis__snomed_ct_.html).",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "diagnosis_17",
+          "type": "SNOMEDCTCode",
+          "description": "The SNOMED CT concept ID which is used to identify the patient diagnosis. Note that only a limited subset of SNOMED CT codes are used; see the [NHS Data Model and Dictionary entry for emergency care diagnosis](https://www.datadictionary.nhs.uk/data_elements/emergency_care_diagnosis__snomed_ct_.html).",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "diagnosis_18",
+          "type": "SNOMEDCTCode",
+          "description": "The SNOMED CT concept ID which is used to identify the patient diagnosis. Note that only a limited subset of SNOMED CT codes are used; see the [NHS Data Model and Dictionary entry for emergency care diagnosis](https://www.datadictionary.nhs.uk/data_elements/emergency_care_diagnosis__snomed_ct_.html).",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "diagnosis_19",
+          "type": "SNOMEDCTCode",
+          "description": "The SNOMED CT concept ID which is used to identify the patient diagnosis. Note that only a limited subset of SNOMED CT codes are used; see the [NHS Data Model and Dictionary entry for emergency care diagnosis](https://www.datadictionary.nhs.uk/data_elements/emergency_care_diagnosis__snomed_ct_.html).",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "diagnosis_20",
+          "type": "SNOMEDCTCode",
+          "description": "The SNOMED CT concept ID which is used to identify the patient diagnosis. Note that only a limited subset of SNOMED CT codes are used; see the [NHS Data Model and Dictionary entry for emergency care diagnosis](https://www.datadictionary.nhs.uk/data_elements/emergency_care_diagnosis__snomed_ct_.html).",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "diagnosis_21",
+          "type": "SNOMEDCTCode",
+          "description": "The SNOMED CT concept ID which is used to identify the patient diagnosis. Note that only a limited subset of SNOMED CT codes are used; see the [NHS Data Model and Dictionary entry for emergency care diagnosis](https://www.datadictionary.nhs.uk/data_elements/emergency_care_diagnosis__snomed_ct_.html).",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "diagnosis_22",
+          "type": "SNOMEDCTCode",
+          "description": "The SNOMED CT concept ID which is used to identify the patient diagnosis. Note that only a limited subset of SNOMED CT codes are used; see the [NHS Data Model and Dictionary entry for emergency care diagnosis](https://www.datadictionary.nhs.uk/data_elements/emergency_care_diagnosis__snomed_ct_.html).",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "diagnosis_23",
+          "type": "SNOMEDCTCode",
+          "description": "The SNOMED CT concept ID which is used to identify the patient diagnosis. Note that only a limited subset of SNOMED CT codes are used; see the [NHS Data Model and Dictionary entry for emergency care diagnosis](https://www.datadictionary.nhs.uk/data_elements/emergency_care_diagnosis__snomed_ct_.html).",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "diagnosis_24",
+          "type": "SNOMEDCTCode",
+          "description": "The SNOMED CT concept ID which is used to identify the patient diagnosis. Note that only a limited subset of SNOMED CT codes are used; see the [NHS Data Model and Dictionary entry for emergency care diagnosis](https://www.datadictionary.nhs.uk/data_elements/emergency_care_diagnosis__snomed_ct_.html).",
+          "constraints": [],
+          "dummy_data_constraints": []
+        }
+      ]
+    },
+    "ethnicity_from_sus": {
+      "rows_per_patient": "one",
+      "registration_date_column": null,
+      "columns": [
+        {
+          "name": "code",
+          "type": "str",
+          "description": "First character of recorded ethncity code (national code):\nhttps://www.datadictionary.nhs.uk/data_elements/ethnic_category.html",
+          "constraints": [
+            {
+              "type": "Categorical",
+              "values": [
+                "A",
+                "B",
+                "C",
+                "D",
+                "E",
+                "F",
+                "G",
+                "H",
+                "J",
+                "K",
+                "L",
+                "M",
+                "N",
+                "P",
+                "R",
+                "S"
+              ]
+            }
+          ],
+          "dummy_data_constraints": []
+        }
+      ]
+    },
+    "household_memberships_2020": {
+      "rows_per_patient": "one",
+      "registration_date_column": null,
+      "columns": [
+        {
+          "name": "household_pseudo_id",
+          "type": "int",
+          "description": "",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "household_size",
+          "type": "int",
+          "description": "",
+          "constraints": [],
+          "dummy_data_constraints": []
+        }
+      ]
+    },
+    "medications": {
+      "rows_per_patient": "many",
+      "registration_date_column": "date",
+      "columns": [
+        {
+          "name": "date",
+          "type": "date",
+          "description": "",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "dmd_code",
+          "type": "DMDCode",
+          "description": "",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "consultation_id",
+          "type": "int",
+          "description": "ID of the [consultation](#appointments-vs-consultations) associated with this event",
+          "constraints": [],
+          "dummy_data_constraints": []
+        }
+      ]
+    },
+    "occupation_on_covid_vaccine_record": {
+      "rows_per_patient": "many",
+      "registration_date_column": null,
+      "columns": [
+        {
+          "name": "is_healthcare_worker",
+          "type": "bool",
+          "description": "",
+          "constraints": [],
+          "dummy_data_constraints": []
+        }
+      ]
+    },
+    "ons_deaths": {
+      "rows_per_patient": "one",
+      "registration_date_column": null,
+      "columns": [
+        {
+          "name": "date",
+          "type": "date",
+          "description": "Patient's date of death.",
+          "constraints": [],
+          "dummy_data_constraints": [
+            {
+              "type": "GeneralRange",
+              "minimum": "2019-02-01"
+            }
+          ]
+        },
+        {
+          "name": "underlying_cause_of_death",
+          "type": "ICD10Code",
+          "description": "Patient's underlying cause of death.",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "cause_of_death_01",
+          "type": "ICD10Code",
+          "description": "Medical condition mentioned on the death certificate.",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "cause_of_death_02",
+          "type": "ICD10Code",
+          "description": "Medical condition mentioned on the death certificate.",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "cause_of_death_03",
+          "type": "ICD10Code",
+          "description": "Medical condition mentioned on the death certificate.",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "cause_of_death_04",
+          "type": "ICD10Code",
+          "description": "Medical condition mentioned on the death certificate.",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "cause_of_death_05",
+          "type": "ICD10Code",
+          "description": "Medical condition mentioned on the death certificate.",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "cause_of_death_06",
+          "type": "ICD10Code",
+          "description": "Medical condition mentioned on the death certificate.",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "cause_of_death_07",
+          "type": "ICD10Code",
+          "description": "Medical condition mentioned on the death certificate.",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "cause_of_death_08",
+          "type": "ICD10Code",
+          "description": "Medical condition mentioned on the death certificate.",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "cause_of_death_09",
+          "type": "ICD10Code",
+          "description": "Medical condition mentioned on the death certificate.",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "cause_of_death_10",
+          "type": "ICD10Code",
+          "description": "Medical condition mentioned on the death certificate.",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "cause_of_death_11",
+          "type": "ICD10Code",
+          "description": "Medical condition mentioned on the death certificate.",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "cause_of_death_12",
+          "type": "ICD10Code",
+          "description": "Medical condition mentioned on the death certificate.",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "cause_of_death_13",
+          "type": "ICD10Code",
+          "description": "Medical condition mentioned on the death certificate.",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "cause_of_death_14",
+          "type": "ICD10Code",
+          "description": "Medical condition mentioned on the death certificate.",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "cause_of_death_15",
+          "type": "ICD10Code",
+          "description": "Medical condition mentioned on the death certificate.",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "place",
+          "type": "str",
+          "description": "Patient's place of death.",
+          "constraints": [
+            {
+              "type": "Categorical",
+              "values": [
+                "Care Home",
+                "Elsewhere",
+                "Home",
+                "Hospice",
+                "Hospital",
+                "Other communal establishment"
+              ]
+            }
+          ],
+          "dummy_data_constraints": []
+        }
+      ]
+    },
+    "opa": {
+      "rows_per_patient": "many",
+      "registration_date_column": null,
+      "columns": [
+        {
+          "name": "opa_ident",
+          "type": "int",
+          "description": "Unique identifier for the appointment used across the OPA tables.",
+          "constraints": [
+            {
+              "type": "NotNull"
+            }
+          ],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "appointment_date",
+          "type": "date",
+          "description": "The date of an appointment.",
+          "constraints": [],
+          "dummy_data_constraints": [
+            {
+              "type": "GeneralRange",
+              "minimum": "2019-04-01"
+            },
+            {
+              "type": "DateAfter",
+              "column_names": [
+                "referral_request_received_date"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "attendance_status",
+          "type": "str",
+          "description": "Indicates whether or not an appointment for a care contact took place. If the appointment did not take place it also indicates whether or not advanced warning was given. Refer to the [NHS Data Model and Dictionary entry for \"attended or did not attend\"](https://www.datadictionary.nhs.uk/data_elements/attended_or_did_not_attend_code.html) for details on code meanings.",
+          "constraints": [
+            {
+              "type": "Categorical",
+              "values": [
+                "5",
+                "6",
+                "7",
+                "2",
+                "3",
+                "4",
+                "0"
+              ]
+            }
+          ],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "consultation_medium_used",
+          "type": "str",
+          "description": "Identifies the communication mechanism used to relay information between the care professional and the person who is the subject of the consultation, during a care activity. Refer to the [NHS Data Model and Dictionary entry for \"consultation mechanism\"](https://www.datadictionary.nhs.uk/data_elements/consultation_mechanism.html) for details on code meanings. Note that the allowed codes as listed in TPP's data appear to be a subset of the codes listed in the NHS Data Model and Dictionary.",
+          "constraints": [
+            {
+              "type": "Categorical",
+              "values": [
+                "01",
+                "02",
+                "03",
+                "04",
+                "05",
+                "09",
+                "10",
+                "11",
+                "98"
+              ]
+            }
+          ],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "first_attendance",
+          "type": "str",
+          "description": "An indication of whether a patient is making a first attendance or contact; or a follow-up attendance or contact and whether the consultation medium used national code was face to face communication or telephone or telemedicine web camera. Refer to the [NHS Data Model and Dictionary entry for \"first attendance\"](https://www.datadictionary.nhs.uk/attributes/first_attendance.html) for details on code meanings. Note that the allowed codes as listed in TPP's data contain an additional `9` code over the NHS Data Model and Dictionary entry.",
+          "constraints": [
+            {
+              "type": "Categorical",
+              "values": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "9"
+              ]
+            }
+          ],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "hrg_code",
+          "type": "str",
+          "description": "The Healthcare Resource Group (HRG) code assigned to the activity, used to assign baseline tariff costs.",
+          "constraints": [
+            {
+              "type": "Regex",
+              "regex": "[a-zA-Z]{2}[0-9]{2}[a-zA-Z]"
+            }
+          ],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "outcome_of_attendance",
+          "type": "str",
+          "description": "This records the outcome of an outpatient attendance. Refer to the [NHS Data Model and Dictionary entry for \"outcome of attendance\"](https://www.datadictionary.nhs.uk/data_elements/out-patient_attendance_outcome.html) and the [HES Data Dictonary](https://digital.nhs.uk/data-and-information/data-tools-and-services/data-services/hospital-episode-statistics/hospital-episode-statistics-data-dictionary#nhs-data-model-and-dictionary) for details on code meanings.",
+          "constraints": [
+            {
+              "type": "Categorical",
+              "values": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5"
+              ]
+            }
+          ],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "referral_request_received_date",
+          "type": "date",
+          "description": "The date the referral request was received by the healthcare provider.",
+          "constraints": [],
+          "dummy_data_constraints": [
+            {
+              "type": "GeneralRange",
+              "minimum": "2019-04-01"
+            }
+          ]
+        },
+        {
+          "name": "treatment_function_code",
+          "type": "str",
+          "description": "The treatment function under which the patient is treated. It may be the same as the main specialty code or a different treatment function which will be the care professional's treatment interest.",
+          "constraints": [],
+          "dummy_data_constraints": []
+        }
+      ]
+    },
+    "opa_cost": {
+      "rows_per_patient": "many",
+      "registration_date_column": null,
+      "columns": [
+        {
+          "name": "opa_ident",
+          "type": "int",
+          "description": "Unique identifier for the appointment used across the OPA tables.",
+          "constraints": [
+            {
+              "type": "NotNull"
+            }
+          ],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "tariff_opp",
+          "type": "float",
+          "description": "The base national tariff where the procedure tariff is applicable.",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "grand_total_payment_mff",
+          "type": "float",
+          "description": "The grand total payment for the activity (`Net_SLA_Payment + Tariff_MFF_Payment`) where SLA = service level agreement, i.e. all contractual payments which is national tariff for the type of activity **plus** any additional payments **minus** any applicable deductions. MFF = Market Forces Factor, a geography-based cost adjustment).",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "tariff_total_payment",
+          "type": "float",
+          "description": "The total payment according to the national tariff.",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "appointment_date",
+          "type": "date",
+          "description": "The date of an appointment.",
+          "constraints": [],
+          "dummy_data_constraints": [
+            {
+              "type": "GeneralRange",
+              "minimum": "2019-04-01"
+            },
+            {
+              "type": "DateAfter",
+              "column_names": [
+                "referral_request_received_date"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "referral_request_received_date",
+          "type": "date",
+          "description": "The date the referral request was received by the health care provider.",
+          "constraints": [],
+          "dummy_data_constraints": [
+            {
+              "type": "GeneralRange",
+              "minimum": "2019-04-01"
+            }
+          ]
+        }
+      ]
+    },
+    "opa_diag": {
+      "rows_per_patient": "many",
+      "registration_date_column": null,
+      "columns": [
+        {
+          "name": "opa_ident",
+          "type": "int",
+          "description": "Unique identifier for the appointment used across the OPA tables.",
+          "constraints": [
+            {
+              "type": "NotNull"
+            }
+          ],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "primary_diagnosis_code",
+          "type": "ICD10Code",
+          "description": "The international classification of diseases (ICD) code used to identify the primary patient diagnosis. Note that this will typically not be completed.",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "primary_diagnosis_code_read",
+          "type": "CTV3Code",
+          "description": "The Read coded clinical terms code to identify the primary patient diagnosis. Note that this will typically not be completed.",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "secondary_diagnosis_code_1",
+          "type": "ICD10Code",
+          "description": "The international classification of diseases (ICD) code used to identify the secondary patient diagnosis. Note that this will typically not be completed.",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "secondary_diagnosis_code_1_read",
+          "type": "CTV3Code",
+          "description": "The Read coded clinical terms used to identify the secondary patient diagnosis. Note that this will typically not be completed.",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "appointment_date",
+          "type": "date",
+          "description": "The date of an appointment.",
+          "constraints": [],
+          "dummy_data_constraints": [
+            {
+              "type": "GeneralRange",
+              "minimum": "2019-04-01"
+            },
+            {
+              "type": "DateAfter",
+              "column_names": [
+                "referral_request_received_date"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "referral_request_received_date",
+          "type": "date",
+          "description": "The date the referral request was received by the health care provider.",
+          "constraints": [],
+          "dummy_data_constraints": [
+            {
+              "type": "GeneralRange",
+              "minimum": "2019-04-01"
+            }
+          ]
+        }
+      ]
+    },
+    "opa_proc": {
+      "rows_per_patient": "many",
+      "registration_date_column": null,
+      "columns": [
+        {
+          "name": "opa_ident",
+          "type": "int",
+          "description": "Unique identifier for the appointment used across the OPA tables.",
+          "constraints": [
+            {
+              "type": "NotNull"
+            }
+          ],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "primary_procedure_code",
+          "type": "OPCS4Code",
+          "description": "The OPCS classification of interventions and procedures code which is used to identify the primary patient procedure carried out.",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "primary_procedure_code_read",
+          "type": "CTV3Code",
+          "description": "The Read coded clinical terms code which is used to identify the primary patient procedure carried out.",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "procedure_code_2",
+          "type": "OPCS4Code",
+          "description": "TODO",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "procedure_code_2_read",
+          "type": "CTV3Code",
+          "description": "The Read coded clinical terms for a procedure other than the primary procedure.",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "appointment_date",
+          "type": "date",
+          "description": "The date of an appointment.",
+          "constraints": [],
+          "dummy_data_constraints": [
+            {
+              "type": "GeneralRange",
+              "minimum": "2019-04-01"
+            },
+            {
+              "type": "DateAfter",
+              "column_names": [
+                "referral_request_received_date"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "referral_request_received_date",
+          "type": "date",
+          "description": "The date the referral request was received by the health care provider.",
+          "constraints": [],
+          "dummy_data_constraints": [
+            {
+              "type": "GeneralRange",
+              "minimum": "2019-04-01"
+            }
+          ]
+        }
+      ]
+    },
+    "open_prompt": {
+      "rows_per_patient": "many",
+      "registration_date_column": null,
+      "columns": [
+        {
+          "name": "ctv3_code",
+          "type": "CTV3Code",
+          "description": "The response to the question, as a CTV3 code. Alternatively, if the question does not admit a CTV3 code as the response, then the question, as a CTV3 code.",
+          "constraints": [
+            {
+              "type": "NotNull"
+            }
+          ],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "snomedct_code",
+          "type": "SNOMEDCTCode",
+          "description": "The response to the question, as a SNOMED CT code. Alternatively, if the question does not admit a SNOMED CT code as the response, then the question, as a SNOMED CT code.",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "creation_date",
+          "type": "date",
+          "description": "The date the survey was administered",
+          "constraints": [
+            {
+              "type": "NotNull"
+            }
+          ],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "consultation_date",
+          "type": "date",
+          "description": "The response to the question, as a date, if the question admits a date as the response. Alternatively, the date the survey was administered.",
+          "constraints": [
+            {
+              "type": "NotNull"
+            }
+          ],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "consultation_id",
+          "type": "int",
+          "description": "The ID of the survey",
+          "constraints": [
+            {
+              "type": "NotNull"
+            }
+          ],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "numeric_value",
+          "type": "float",
+          "description": "The response to the question, as a number",
+          "constraints": [],
+          "dummy_data_constraints": []
+        }
+      ]
+    },
+    "parents": {
+      "rows_per_patient": "one",
+      "registration_date_column": null,
+      "columns": [
+        {
+          "name": "mother_id",
+          "type": "int",
+          "description": "The `patient_id` of the patient's mother",
+          "constraints": [],
+          "dummy_data_constraints": []
+        }
+      ]
+    },
+    "patients": {
+      "rows_per_patient": "one",
+      "registration_date_column": null,
+      "columns": [
+        {
+          "name": "date_of_birth",
+          "type": "date",
+          "description": "Patient's date of birth.",
+          "constraints": [
+            {
+              "type": "FirstOfMonth"
+            },
+            {
+              "type": "NotNull"
+            }
+          ],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "sex",
+          "type": "str",
+          "description": "Patient's sex.",
+          "constraints": [
+            {
+              "type": "Categorical",
+              "values": [
+                "female",
+                "male",
+                "intersex",
+                "unknown"
+              ]
+            },
+            {
+              "type": "NotNull"
+            }
+          ],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "date_of_death",
+          "type": "date",
+          "description": "Patient's date of death.",
+          "constraints": [],
+          "dummy_data_constraints": []
+        }
+      ]
+    },
+    "practice_registrations": {
+      "rows_per_patient": "many",
+      "registration_date_column": null,
+      "columns": [
+        {
+          "name": "start_date",
+          "type": "date",
+          "description": "Date patient joined practice.",
+          "constraints": [
+            {
+              "type": "NotNull"
+            }
+          ],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "end_date",
+          "type": "date",
+          "description": "Date patient left practice.",
+          "constraints": [],
+          "dummy_data_constraints": [
+            {
+              "type": "Categorical",
+              "values": [
+                null
+              ]
+            }
+          ]
+        },
+        {
+          "name": "practice_pseudo_id",
+          "type": "int",
+          "description": "Pseudonymised practice identifier.",
+          "constraints": [
+            {
+              "type": "NotNull"
+            }
+          ],
+          "dummy_data_constraints": [
+            {
+              "type": "ClosedRange",
+              "minimum": 0,
+              "maximum": 999
+            }
+          ]
+        },
+        {
+          "name": "practice_stp",
+          "type": "str",
+          "description": "\n            ONS code of practice's STP (Sustainability and Transformation Partnership).\n\n            STPs were created in 2016. Initially there were 44 STPs, with mergers\n            reducing this to 42 by 2020. In 2022, STPs were replaced by ICBs (Integrated\n            Care Boards). There are also 42 ICBs; however, while there is overlap in\n            codes used by STPs and ICBs, be aware that they may not have the same\n            geographic boundaries or names.\n        ",
+          "constraints": [
+            {
+              "type": "Regex",
+              "regex": "E540000[0-9]{2}"
+            }
+          ],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "practice_nuts1_region_name",
+          "type": "str",
+          "description": "\n            Name of the NUTS level 1 region of England to which the practice belongs.\n            For more information see:\n            <https://www.ons.gov.uk/methodology/geography/ukgeographies/eurostat>\n        ",
+          "constraints": [
+            {
+              "type": "Categorical",
+              "values": [
+                "North East",
+                "North West",
+                "Yorkshire and The Humber",
+                "East Midlands",
+                "West Midlands",
+                "East",
+                "London",
+                "South East",
+                "South West"
+              ]
+            }
+          ],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "practice_systmone_go_live_date",
+          "type": "date",
+          "description": "\n            Date on which the practice started using the SystmOne EHR platform.\n\n            Most patient records will have been transferred from the previous EHR\n            platform but records which are specific to SystmOne will not exist before\n            this date. In particular, the [appointments](#appointments) table should\n            only be considered accurate for a given practice _after_ this date.\n        ",
+          "constraints": [],
+          "dummy_data_constraints": []
+        }
+      ]
+    },
+    "sgss_covid_all_tests": {
+      "rows_per_patient": "many",
+      "registration_date_column": null,
+      "columns": [
+        {
+          "name": "specimen_taken_date",
+          "type": "date",
+          "description": "\n            Date on which specimen was collected.\n        ",
+          "constraints": [
+            {
+              "type": "NotNull"
+            }
+          ],
+          "dummy_data_constraints": [
+            {
+              "type": "GeneralRange",
+              "minimum": "2020-01-01"
+            }
+          ]
+        },
+        {
+          "name": "is_positive",
+          "type": "bool",
+          "description": "\n            Whether the specimin tested positive for SARS-CoV-2.\n        ",
+          "constraints": [
+            {
+              "type": "NotNull"
+            }
+          ],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "lab_report_date",
+          "type": "date",
+          "description": "\n            Date on which the labaratory reported the result.\n        ",
+          "constraints": [
+            {
+              "type": "NotNull"
+            }
+          ],
+          "dummy_data_constraints": [
+            {
+              "type": "GeneralRange",
+              "minimum": "2020-01-01"
+            },
+            {
+              "type": "DateAfter",
+              "column_names": [
+                "specimen_taken_date"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "was_symptomatic",
+          "type": "bool",
+          "description": "\n            Whether the patient reported symptoms of COVID-19 at the time the specimen\n            was collected. May be NULL if unknown.\n        ",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "sgtf_status",
+          "type": "int",
+          "description": "\n            Provides information on whether a PCR test result exhibited \"S-Gene Target\n            Failure\" which can be used as a proxy for the presence of certain Variants\n            of Concern.\n\n            Results are provided as number between 0 and 9. We know the meaning of\n            _some_ of these numbers based on an email from PHE:\n\n            > 0: S gene detected<br>\n            > Detectable S gene (CH3>0)<br>\n            > Detectable y ORF1ab CT value (CH1) <=30 and >0<br>\n            > Detectable N gene CT value (CH2) <=30 and >0<br>\n            >\n            > 1: Isolate with confirmed SGTF<br>\n            > Undetectable S gene; CT value (CH3) =0<br>\n            > Detectable ORF1ab gene; CT value (CH2) <=30 and >0<br>\n            > Detectable N gene; CT value (CH1) <=30 and >0<br>\n            >\n            > 9: Cannot be classified\n            >\n            > Null are where the target is not S Gene. I think LFTs are currently\n            > also coming across as 9 so will need to review those to null as well as\n            > clearly this is a PCR only variable.\n\n            However the values 2, 4 and 8 also occur in this column and we don't\n            currently have documentation on their meaning.\n        ",
+          "constraints": [
+            {
+              "type": "ClosedRange",
+              "minimum": 0,
+              "maximum": 9
+            }
+          ],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "variant",
+          "type": "str",
+          "description": "\n            Where a specific SARS-CoV-2 variant was identified this column provides the details.\n\n            This appears to be effectively a free-text field with a large variety of\n            possible values. Some have an obvious meaning e.g. `B.1.617.2`,\n            `VOC-21JAN-02`, `VUI-21FEB-04`.\n\n            Others less so e.g. `VOC-22JAN-O1_probable:V-21OCT-01_low-qc`.\n        ",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "variant_detection_method",
+          "type": "str",
+          "description": "\n            Where a specific SARS-CoV-2 variant was identified this provides the method\n            used to do so.\n        ",
+          "constraints": [
+            {
+              "type": "Categorical",
+              "values": [
+                "Private Lab Sequencing",
+                "Reflex Assay",
+                "Sanger Provisional Result"
+              ]
+            }
+          ],
+          "dummy_data_constraints": []
+        }
+      ]
+    },
+    "ukrr": {
+      "rows_per_patient": "many",
+      "registration_date_column": null,
+      "columns": [
+        {
+          "name": "dataset",
+          "type": "str",
+          "description": "\n            The cohort of patients.\n\n            Values are:\n\n            * '2019_prevalence' - a prevalence cohort of patients alive and on RRT in December 2019\n            * '2020_prevalence' - a prevalence cohort of patients alive and on RRT in December 2020\n            * '2021_prevalence' - a prevalence cohort of patients alive and on RRT in December 2021\n            * '2020_incidence' - an incidence cohort of patients who started RRT in 2020\n            * '2020_ckd' - a snapshot prevalence cohort of patient with Stage 4 or 5 CKD who were reported to the UKRR to be under renal care in December 2020.\n        ",
+          "constraints": [
+            {
+              "type": "Categorical",
+              "values": [
+                "2019_prevalence",
+                "2020_prevalence",
+                "2021_prevalence",
+                "2020_incidence",
+                "2020_ckd"
+              ]
+            }
+          ],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "renal_centre",
+          "type": "str",
+          "description": "The code of the main renal centre a patient is registered with",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "rrt_start_date",
+          "type": "date",
+          "description": "The latest start date for renal replacement therapy",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "latest_creatinine",
+          "type": "float",
+          "description": "Most recent creatinine held by UKRR",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "latest_egfr",
+          "type": "float",
+          "description": "Most recent eGFR held by UKRR",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "treatment_modality_start",
+          "type": "str",
+          "description": "\n            The treatment modality at `rrt_start_date`.\n\n            Values such as ICHD, HHD, HD, PD, Tx.\n        ",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "treatment_modality_prevalence",
+          "type": "str",
+          "description": "The treatment modality from the prevalence data",
+          "constraints": [],
+          "dummy_data_constraints": []
+        }
+      ]
+    },
+    "vaccinations": {
+      "rows_per_patient": "many",
+      "registration_date_column": "date",
+      "columns": [
+        {
+          "name": "vaccination_id",
+          "type": "int",
+          "description": "Vaccination identifier.",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "date",
+          "type": "date",
+          "description": "The date the vaccination was administered.",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "target_disease",
+          "type": "str",
+          "description": "Vaccine's target disease.",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "product_name",
+          "type": "str",
+          "description": "Vaccine's product name.",
+          "constraints": [],
+          "dummy_data_constraints": []
+        }
+      ]
+    },
+    "wl_clockstops": {
+      "rows_per_patient": "many",
+      "registration_date_column": null,
+      "columns": [
+        {
+          "name": "activity_treatment_function_code",
+          "type": "str",
+          "description": "The treatment function",
+          "constraints": [
+            {
+              "type": "Regex",
+              "regex": "[a-zA-Z0-9]{3}"
+            }
+          ],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "priority_type_code",
+          "type": "str",
+          "description": "\n            The priority type.\n\n            Note that a small number of rows contain values which are not in the list\n            below. These are converted to NULL in this representation of the data. If\n            you need to access the original values, please see the corresponding [raw\n            table](raw.tpp.md#wl_clockstops).\n        ",
+          "constraints": [
+            {
+              "type": "Categorical",
+              "values": [
+                "routine",
+                "urgent",
+                "two week wait"
+              ]
+            }
+          ],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "pseudo_organisation_code_patient_pathway_identifier_issuer",
+          "type": "str",
+          "description": "",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "pseudo_patient_pathway_identifier",
+          "type": "str",
+          "description": "",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "pseudo_referral_identifier",
+          "type": "str",
+          "description": "",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "referral_request_received_date",
+          "type": "date",
+          "description": "The date the referral was received, for the referral that started the original pathway",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "referral_to_treatment_period_end_date",
+          "type": "date",
+          "description": "Clock stop for the completed pathway",
+          "constraints": [],
+          "dummy_data_constraints": [
+            {
+              "type": "DateAfter",
+              "column_names": [
+                "referral_to_treatment_period_start_date"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "referral_to_treatment_period_start_date",
+          "type": "date",
+          "description": "Clock start for the completed pathway",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "source_of_referral_for_outpatients",
+          "type": "str",
+          "description": "",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "waiting_list_type",
+          "type": "str",
+          "description": "\n            The waiting list type on completion of the pathway.\n\n            Note that a small number of rows contain values which are not in the list\n            below. These are converted to NULL in this representation of the data. If\n            you need to access the original values, please see the corresponding [raw\n            table](raw.tpp.md#wl_clockstops).\n        ",
+          "constraints": [
+            {
+              "type": "Categorical",
+              "values": [
+                "ORTT",
+                "IRTT",
+                "PTLO",
+                "PTLI",
+                "RTTO",
+                "RTTI"
+              ]
+            }
+          ],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "week_ending_date",
+          "type": "date",
+          "description": "The Sunday of the week that the pathway relates to",
+          "constraints": [],
+          "dummy_data_constraints": []
+        }
+      ]
+    },
+    "wl_openpathways": {
+      "rows_per_patient": "many",
+      "registration_date_column": null,
+      "columns": [
+        {
+          "name": "activity_treatment_function_code",
+          "type": "str",
+          "description": "The treatment function",
+          "constraints": [
+            {
+              "type": "Regex",
+              "regex": "[a-zA-Z0-9]{3}"
+            }
+          ],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "current_pathway_period_start_date",
+          "type": "date",
+          "description": "Latest clock start for this pathway period",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "priority_type_code",
+          "type": "str",
+          "description": "\n            The priority type.\n\n            Note that a small number of rows contain values which are not in the list\n            below. These are converted to NULL in this representation of the data. If\n            you need to access the original values, please see the corresponding [raw\n            table](raw.tpp.md#wl_openpathways).\n        ",
+          "constraints": [
+            {
+              "type": "Categorical",
+              "values": [
+                "routine",
+                "urgent",
+                "two week wait"
+              ]
+            }
+          ],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "pseudo_organisation_code_patient_pathway_identifier_issuer",
+          "type": "str",
+          "description": "",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "pseudo_patient_pathway_identifier",
+          "type": "str",
+          "description": "",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "pseudo_referral_identifier",
+          "type": "str",
+          "description": "",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "referral_request_received_date",
+          "type": "date",
+          "description": "The date the referral was received, for the referral that started the original pathway",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "referral_to_treatment_period_end_date",
+          "type": "date",
+          "description": "If the pathway is open, then `NULL`",
+          "constraints": [],
+          "dummy_data_constraints": [
+            {
+              "type": "DateAfter",
+              "column_names": [
+                "referral_to_treatment_period_start_date"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "referral_to_treatment_period_start_date",
+          "type": "date",
+          "description": "Latest clock start for this pathway. If the pathway is not a current pathway, then `NULL`.",
+          "constraints": [],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "source_of_referral",
+          "type": "str",
+          "description": "National referral source code for the referral that created the original pathway",
+          "constraints": [
+            {
+              "type": "Regex",
+              "regex": "[a-zA-Z0-9]{2}"
+            }
+          ],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "waiting_list_type",
+          "type": "str",
+          "description": "\n            The waiting list type.\n\n            Note that a small number of rows contain values which are not in the list\n            below. These are converted to NULL in this representation of the data. If\n            you need to access the original values, please see the corresponding [raw\n            table](raw.tpp.md#wl_openpathways).\n        ",
+          "constraints": [
+            {
+              "type": "Categorical",
+              "values": [
+                "ORTT",
+                "IRTT",
+                "ONON",
+                "INON",
+                "PTLO",
+                "PTLI",
+                "RTTO",
+                "RTTI"
+              ]
+            }
+          ],
+          "dummy_data_constraints": []
+        },
+        {
+          "name": "week_ending_date",
+          "type": "date",
+          "description": "The Sunday of the week that the pathway relates to",
+          "constraints": [],
+          "dummy_data_constraints": []
+        }
+      ]
+    }
+  }
+}
