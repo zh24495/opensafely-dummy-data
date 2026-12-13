@@ -1,0 +1,21 @@
+Package: DummyOpenSAFELY
+Title: Simulate Realistic Dummy Data for OpenSAFELY ehrQL Tables
+Version: 0.0.0.9000
+Authors@R:
+    person("Rob", "Porteous", email = "robert.porteous@bristol.ac.uk",
+           role = c("aut", "cre"))
+Description: Simulates realistic, internally consistent dummy data for the
+    tables in the ehrQL 'tpp' schema used by OpenSAFELY. The tables can be
+    written as CSV files and passed to ehrQL, so analysis code can be
+    developed and tested before it runs on real data.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Depends:
+    R (>= 4.1.0)
+Imports:
+    data.table
+Suggests:
+    testthat (>= 3.0.0)
+Config/testthat/edition: 3
+Roxygen: list(markdown = TRUE)
+Config/roxygen2/version: 8.1.1
