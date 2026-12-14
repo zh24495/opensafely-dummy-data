@@ -37,8 +37,7 @@ A data.table with ehrQL's \code{addresses} columns.
 }
 \description{
 Makes ehrQL's \code{addresses} table: where each patient has lived, one row per
-address. Studies mostly use it for deprivation (IMD), rural or urban
-areas, and care home residence.
+address.
 }
 \details{
 Each patient's first address starts on their date of birth. Their time from
@@ -57,9 +56,6 @@ rural/urban classification or MSOA, as these come from the postcode;
 small areas, so every rank is equally common;
 \item a random rural/urban classification (1 to 8) and MSOA code.
 }
-
-Only a patient's last address can be a care home, with a chance set by
-\code{p_care_home}. 40\% of care homes provide nursing.
 }
 \examples{
 set.seed(1)

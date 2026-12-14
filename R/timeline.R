@@ -1,18 +1,19 @@
-# Follow-up timelines: the days on which a record is possible for each patient.
+# Timelines: each patient's time window, the days on which a record is
+# possible for them.
 #
-# Every dated record is drawn from inside its patient's follow-up, so no table
+# Every dated record is drawn from inside its patient's time window, so no table
 # can have a date before birth, after death or outside the study window.
 # Practice registrations are ignored on purpose.
 
 
-# Each patient's follow-up, as one row per patient: `patient_id`, `from` and
+# Each patient's time window, as one row per patient: `patient_id`, `from` and
 # `to` (both days included). `from` is the later of birth and `start_date`;
-# `to` is the earlier of death and `end_date`. Patients with no follow-up days
+# `to` is the earlier of death and `end_date`. Patients with no days in the window
 # (e.g. born after `end_date`) get no row. The dates are Dates, already
 # checked by the table generator that calls this.
 make_timeline <- function(patients, start_date, end_date) {
   from <- pmax(patients$date_of_birth, start_date)
-  # na.rm = TRUE: a patient still alive (no date of death) follows up to end_date.
+  # na.rm = TRUE: for a patient still alive (no date of death), the window runs to end_date.
   to <- pmin(patients$date_of_death, end_date, na.rm = TRUE)
 
   timeline <- data.table(patient_id = patients$patient_id, from = from, to = to)

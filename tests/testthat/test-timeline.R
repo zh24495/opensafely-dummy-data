@@ -18,7 +18,7 @@ example_patients <- data.table::data.table(
 
 # make_timeline() ------------------------------------------------------------------
 
-test_that("follow-up runs from the later of birth and start to the earlier of death and end", {
+test_that("the time window runs from the later of birth and start to the earlier of death and end", {
   timeline <- make_timeline(example_patients, study_start, study_end)
 
   expect_named(timeline, c("patient_id", "from", "to"))
@@ -27,13 +27,13 @@ test_that("follow-up runs from the later of birth and start to the earlier of de
   expect_equal(timeline$to, as.Date(c("2024-12-31", "2024-12-31", "2020-05-17")))
 })
 
-test_that("patients with no follow-up days get no row", {
+test_that("patients with no days in the window get no row", {
   timeline <- make_timeline(example_patients, study_start, study_end)
   expect_false(4L %in% timeline$patient_id)  # born after the window
   expect_false(5L %in% timeline$patient_id)  # died before the window
 })
 
-test_that("a single day of follow-up is kept", {
+test_that("a window of a single day is kept", {
   born_on_last_day <- data.table::data.table(
     patient_id = 1L, date_of_birth = study_end, sex = "male", date_of_death = as.Date(NA)
   )
