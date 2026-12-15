@@ -70,10 +70,8 @@ sim_clinical_events <- function(patients,
 
   # Who has the condition, among patients with at least one day in the period.
   timeline <- make_timeline(patients, start_date, end_date)
-  patient_row <- match(timeline$patient_id, patients$patient_id)
-  age_on_end_date <- floor(as.numeric(end_date - patients$date_of_birth[patient_row]) / 365.25)
-  patient_data <- data.frame(age = age_on_end_date, sex = patients$sex[patient_row])
-  chance <- eval_param(prevalence, patient_data, "prevalence", min = 0, max = 1)
+  patients_on_end_date <- patient_data(patients, timeline$patient_id, end_date)
+  chance <- eval_param(prevalence, patients_on_end_date, "prevalence", min = 0, max = 1)
   timeline <- timeline[stats::runif(nrow(timeline)) < chance]
 
   events_each <- suppressWarnings(as.integer(draw(n_events, nrow(timeline), "n_events")))

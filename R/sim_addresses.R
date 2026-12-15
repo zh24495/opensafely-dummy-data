@@ -72,10 +72,7 @@ sim_addresses <- function(patients,
 
   # Care homes: only on each patient's last address.
   is_last <- !duplicated(addresses$patient_id, fromLast = TRUE)
-  patient_row <- match(addresses$patient_id[is_last], patients$patient_id)
-  age_on_end_date <- floor(as.numeric(end_date - patients$date_of_birth[patient_row]) / 365.25)
-  chance <- eval_param(p_care_home,
-                       data.frame(age = age_on_end_date, sex = patients$sex[patient_row]),
+  chance <- eval_param(p_care_home, patient_data(patients, addresses$patient_id[is_last], end_date),
                        "p_care_home", min = 0, max = 1)
 
   is_care_home <- rep(FALSE, n_rows)

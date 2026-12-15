@@ -14,6 +14,10 @@ sim_dummy_tables(
   addresses = list(),
   medications = list(ace_inhibitors = list()),
   clinical_events = list(hypertension = list()),
+  apcs = list(ami = list()),
+  emergency_care_attendances = list(any = list()),
+  ons_deaths = list(),
+  ethnicity_from_sus = list(),
   other_tables = list()
 )
 }
@@ -40,6 +44,17 @@ per drug, or \code{NULL}.}
 \item{clinical_events}{A named list of settings for
 \code{\link[=sim_clinical_events]{sim_clinical_events()}}, one per condition, or \code{NULL}.}
 
+\item{apcs}{A named list of settings for \code{\link[=sim_apcs]{sim_apcs()}}, one per condition,
+or \code{NULL}.}
+
+\item{emergency_care_attendances}{A named list of settings for
+\code{\link[=sim_emergency_care_attendances]{sim_emergency_care_attendances()}}, one per reason, or \code{NULL}.}
+
+\item{ons_deaths}{Settings for \code{\link[=sim_ons_deaths]{sim_ons_deaths()}}, or \code{NULL}.}
+
+\item{ethnicity_from_sus}{Settings for \code{\link[=sim_ethnicity_from_sus]{sim_ethnicity_from_sus()}}, or
+\code{NULL}.}
+
 \item{other_tables}{A named list of settings for \code{\link[=sim_generic]{sim_generic()}}, one per
 table and named after it.}
 }
@@ -49,23 +64,24 @@ A named list of data.tables, one per table.
 \description{
 Makes every table from the same patients and the same simulation period, ready
 for \code{\link[=write_dummy_tables]{write_dummy_tables()}}. The seed is set once, then the tables are made
-in turn: \code{patients}, \code{practice_registrations}, \code{addresses}, \code{medications}
-and \code{clinical_events}.
+in turn: \code{patients}, \code{practice_registrations}, \code{addresses}, \code{medications},
+\code{clinical_events}, \code{apcs}, \code{emergency_care_attendances}, \code{ons_deaths} and
+\code{ethnicity_from_sus}.
 }
 \details{
 Each table's argument holds the settings for its generator, e.g.
 \code{addresses = list(p_care_home = 0)} passes \code{p_care_home = 0} to
 \code{\link[=sim_addresses]{sim_addresses()}}. \code{list()} uses the defaults, and \code{NULL} skips the table.
 
-\code{medications} and \code{clinical_events} hold a named list of settings, one per
-drug or condition. Each is passed to \code{\link[=sim_medications]{sim_medications()}} or
-\code{\link[=sim_clinical_events]{sim_clinical_events()}}, and the results are combined.
+\code{medications}, \code{clinical_events}, \code{apcs} and \code{emergency_care_attendances}
+hold a named list of settings, one per drug, condition or reason. Each is
+passed to the table's function, and the results are combined.
 
 \code{other_tables} holds a named list of settings for \code{\link[=sim_generic]{sim_generic()}}, one per
-table, named after the table, e.g. \code{other_tables = list(ethnicity_from_sus = list())}. Use it for tables with no generator of their own.
+table, named after the table, e.g. \code{other_tables = list(vaccinations = list())}. Use it for tables with no generator of their own.
 
-Every table gets \code{start_date} and \code{end_date} unless its settings give
-their own, e.g. \code{clinical_events = list(hypertension = list(start_date = "1990-01-01"))}.
+Every table with dates in the period gets \code{start_date} and \code{end_date}
+unless its settings give their own, e.g. \code{clinical_events = list(hypertension = list(start_date = "1990-01-01"))}.
 }
 \examples{
 tables <- sim_dummy_tables(1000, seed = 1)
@@ -89,8 +105,8 @@ names(tables)
 tables <- sim_dummy_tables(
   1000, seed = 1,
   other_tables = list(
-    ethnicity_from_sus = list(),
-    emergency_care_attendances = list(n_rows = 2)
+    decision_support_values = list(n_rows = 1),
+    vaccinations = list(n_rows = 2)
   )
 )
 names(tables)

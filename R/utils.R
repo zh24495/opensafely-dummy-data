@@ -69,6 +69,16 @@ bounds_text <- function(min, max) {
 
 # Parameters that can depend on the patient -----------------------------------
 
+# The age (whole years on `date`) and sex of the given patients, one row each,
+# for formulas passed to eval_param().
+patient_data <- function(patients, patient_ids, date) {
+  patient_row <- match(patient_ids, patients$patient_id)
+  data.frame(
+    age = floor(as.numeric(date - patients$date_of_birth[patient_row]) / 365.25),
+    sex = patients$sex[patient_row]
+  )
+}
+
 # A parameter given as a number, or as a one-sided formula using columns of
 # `data`, e.g. death_rate = ~ 0.00003 * exp(0.095 * age).
 # param: what the user passed.

@@ -2,23 +2,24 @@
 #'
 #' Makes every table from the same patients and the same simulation period, ready
 #' for [write_dummy_tables()]. The seed is set once, then the tables are made
-#' in turn: `patients`, `practice_registrations`, `addresses`, `medications`
-#' and `clinical_events`.
+#' in turn: `patients`, `practice_registrations`, `addresses`, `medications`,
+#' `clinical_events`, `apcs`, `emergency_care_attendances`, `ons_deaths` and
+#' `ethnicity_from_sus`.
 #'
 #' Each table's argument holds the settings for its generator, e.g.
 #' `addresses = list(p_care_home = 0)` passes `p_care_home = 0` to
 #' [sim_addresses()]. `list()` uses the defaults, and `NULL` skips the table.
 #'
-#' `medications` and `clinical_events` hold a named list of settings, one per
-#' drug or condition. Each is passed to [sim_medications()] or
-#' [sim_clinical_events()], and the results are combined.
+#' `medications`, `clinical_events`, `apcs` and `emergency_care_attendances`
+#' hold a named list of settings, one per drug, condition or reason. Each is
+#' passed to the table's function, and the results are combined.
 #'
 #' `other_tables` holds a named list of settings for [sim_generic()], one per
-#' table, named after the table, e.g. `other_tables = list(ethnicity_from_sus
+#' table, named after the table, e.g. `other_tables = list(vaccinations
 #' = list())`. Use it for tables with no generator of their own.
 #'
-#' Every table gets `start_date` and `end_date` unless its settings give
-#' their own, e.g. `clinical_events = list(hypertension = list(start_date =
+#' Every table with dates in the period gets `start_date` and `end_date`
+#' unless its settings give their own, e.g. `clinical_events = list(hypertension = list(start_date =
 #' "1990-01-01"))`.
 #'
 #' @param n_patients How many patients to make.
@@ -35,6 +36,13 @@
 #'   per drug, or `NULL`.
 #' @param clinical_events A named list of settings for
 #'   [sim_clinical_events()], one per condition, or `NULL`.
+#' @param apcs A named list of settings for [sim_apcs()], one per condition,
+#'   or `NULL`.
+#' @param emergency_care_attendances A named list of settings for
+#'   [sim_emergency_care_attendances()], one per reason, or `NULL`.
+#' @param ons_deaths Settings for [sim_ons_deaths()], or `NULL`.
+#' @param ethnicity_from_sus Settings for [sim_ethnicity_from_sus()], or
+#'   `NULL`.
 #' @param other_tables A named list of settings for [sim_generic()], one per
 #'   table and named after it.
 #' @return A named list of data.tables, one per table.
@@ -61,8 +69,8 @@
 #' tables <- sim_dummy_tables(
 #'   1000, seed = 1,
 #'   other_tables = list(
-#'     ethnicity_from_sus = list(),
-#'     emergency_care_attendances = list(n_rows = 2)
+#'     decision_support_values = list(n_rows = 1),
+#'     vaccinations = list(n_rows = 2)
 #'   )
 #' )
 #' names(tables)
@@ -75,6 +83,10 @@ sim_dummy_tables <- function(n_patients,
                              addresses = list(),
                              medications = list(ace_inhibitors = list()),
                              clinical_events = list(hypertension = list()),
+                             apcs = list(ami = list()),
+                             emergency_care_attendances = list(any = list()),
+                             ons_deaths = list(),
+                             ethnicity_from_sus = list(),
                              other_tables = list()) {
   if (!is.null(seed)) {
     set.seed(check_number(seed, "seed", whole = TRUE))
@@ -107,6 +119,28 @@ sim_dummy_tables <- function(n_patients,
     tables$clinical_events <- rbindlist(lapply(clinical_events, function(settings) {
       do.call(sim_clinical_events, utils::modifyList(shared, settings))
     }))
+  }
+
+  if (!is.null(apcs)) {
+    tables$apcs <- rbindlist(lapply(apcs, function(settings) {
+      do.call(sim_apcs, utils::modifyList(shared, settings))
+    }))
+  }
+  if (!is.null(emergency_care_attendances)) {
+    tables$emergency_care_attendances <- rbindlist(lapply(emergency_care_attendances, function(settings) {
+      do.call(sim_emergency_care_attendances, utils::modifyList(shared, settings))
+    }))
+  }
+
+  # Tables with no simulation period: their dates come from patients, or
+  # they have none.
+  if (!is.null(ons_deaths)) {
+    tables$ons_deaths <- do.call(sim_ons_deaths, utils::modifyList(
+      list(patients = patients_table), ons_deaths))
+  }
+  if (!is.null(ethnicity_from_sus)) {
+    tables$ethnicity_from_sus <- do.call(sim_ethnicity_from_sus, utils::modifyList(
+      list(patients = patients_table), ethnicity_from_sus))
   }
 
   # Tables made from the schema alone, one call per table.

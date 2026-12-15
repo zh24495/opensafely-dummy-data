@@ -67,11 +67,9 @@ sim_medications <- function(patients,
 
   # Who is on the drug, among patients with at least one day in the period.
   timeline <- make_timeline(patients, start_date, end_date)
-  patient_row <- match(timeline$patient_id, patients$patient_id)
-  age_on_end_date <- floor(as.numeric(end_date - patients$date_of_birth[patient_row]) / 365.25)
-  patient_data <- data.frame(age = age_on_end_date, sex = patients$sex[patient_row])
-  chance_on_drug <- eval_param(prevalence, patient_data, "prevalence", min = 0, max = 1)
-  chance_of_stop <- eval_param(p_stop, patient_data, "p_stop", min = 0, max = 1)
+  patients_on_end_date <- patient_data(patients, timeline$patient_id, end_date)
+  chance_on_drug <- eval_param(prevalence, patients_on_end_date, "prevalence", min = 0, max = 1)
+  chance_of_stop <- eval_param(p_stop, patients_on_end_date, "p_stop", min = 0, max = 1)
 
   on_drug <- stats::runif(nrow(timeline)) < chance_on_drug
   timeline <- timeline[on_drug]
