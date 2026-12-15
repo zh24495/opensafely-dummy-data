@@ -24,8 +24,8 @@
 #' @param values Values for `numeric_value`: `NULL` for none, a function that
 #'   takes a number of records and returns that many numbers, or a single
 #'   number.
-#' @param start_date,end_date The window for records: Dates or `"YYYY-MM-DD"`
-#'   strings. `start_date` may be before the study's.
+#' @param start_date,end_date The period for records: Dates or `"YYYY-MM-DD"`
+#'   strings. Give a condition its own period to place it in time.
 #' @return A data.table with ehrQL's `clinical_events` columns.
 #' @export
 #' @examples
@@ -34,7 +34,7 @@
 #' events <- sim_clinical_events(patients)
 #' head(events)
 #'
-#' # Two conditions in different windows, one with measurements
+#' # Two conditions in different periods, one with measurements
 #' rbind(
 #'   sim_clinical_events(patients, prevalence = 0.1, start_date = "1990-01-01"),
 #'   sim_clinical_events(patients, codes = "60621009", prevalence = 0.5, n_events = 3,
@@ -52,9 +52,9 @@ sim_clinical_events <- function(patients,
   }
   start_date <- as_date(start_date, "start_date")
   end_date <- as_date(end_date, "end_date")
-  check_window(start_date, end_date)
+  check_period(start_date, end_date)
 
-  # Who has the condition, among patients with at least one day in the window.
+  # Who has the condition, among patients with at least one day in the period.
   timeline <- make_timeline(patients, start_date, end_date)
   patient_row <- match(timeline$patient_id, patients$patient_id)
   age_on_end_date <- floor(as.numeric(end_date - patients$date_of_birth[patient_row]) / 365.25)

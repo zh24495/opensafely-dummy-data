@@ -6,8 +6,8 @@
 #'
 #' Each patient's age is drawn as their age on `end_date`, and their date of
 #' birth worked back from it, moved to the first of the month as in real
-#' OpenSAFELY data. Deaths are then simulated one year of the study window at
-#' a time: each living patient's chance of dying that year comes from
+#' OpenSAFELY data. Deaths are then simulated one year at a time from
+#' `start_date` to `end_date`: each living patient's chance of dying that year comes from
 #' `death_rate`, worked out at their age that year. So nobody dies before
 #' `start_date` or after `end_date`.
 #'
@@ -22,8 +22,9 @@
 #'   using `age` (in that year) and `sex`. The default,
 #'   `~ 0.00003 * exp(0.095 * age)`, doubles about every 7 years of age,
 #'   roughly like UK mortality for adults.
-#' @param start_date,end_date The study window: Dates or `"YYYY-MM-DD"`
-#'   strings.
+#' @param start_date,end_date The simulation period: Dates or `"YYYY-MM-DD"`
+#'   strings. Deaths fall between these dates, and ages are measured on
+#'   `end_date`.
 #' @return A data.table with ehrQL's `patients` columns: `patient_id`,
 #'   `date_of_birth`, `sex` and `date_of_death` (`NA` for patients alive on
 #'   `end_date`).
@@ -50,7 +51,7 @@ sim_patients <- function(n_patients,
   check_number(n_patients, "n_patients", min = 1, whole = TRUE)
   start_date <- as_date(start_date, "start_date")
   end_date <- as_date(end_date, "end_date")
-  check_window(start_date, end_date)
+  check_period(start_date, end_date)
 
   # Age on end_date, then date of birth. 365.25 days per year allows for leap
   # years. Rounding the days up (not to the nearest) keeps whole ages right:
@@ -76,13 +77,13 @@ sim_patients <- function(n_patients,
   conform(patients, "patients")
 }
 
-# Dates of death, simulated one year of the study window at a time.
+# Dates of death, simulated one year at a time from start_date to end_date.
 # Returns a Date for each patient: NA for those alive at end_date.
 simulate_deaths <- function(date_of_birth, sexes, death_rate, start_date, end_date) {
   n_patients <- length(date_of_birth)
   date_of_death <- as.Date(rep(NA_character_, n_patients))
 
-  # The start of each year of the window, e.g. 2015-01-01, 2016-01-01, ...
+  # The start of each year of the period, e.g. 2015-01-01, 2016-01-01, ...
   year_starts <- seq(start_date, end_date, by = "year")
 
   for (year_number in seq_along(year_starts)) {

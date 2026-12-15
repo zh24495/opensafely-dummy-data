@@ -27,8 +27,9 @@
 #'   ends early, leaving a gap before the next one.
 #' @param gap_days How many days a gap lasts: a function that takes a number
 #'   of gaps and returns that many lengths, or a single number.
-#' @param start_date,end_date The study window: Dates or `"YYYY-MM-DD"`
-#'   strings. No registration starts after `end_date`.
+#' @param start_date,end_date The simulation period: Dates or
+#'   `"YYYY-MM-DD"` strings. First registrations start before `start_date`
+#'   (or near birth), and no registration starts after `end_date`.
 #' @return A data.table with ehrQL's `practice_registrations` columns.
 #' @export
 #' @examples
@@ -47,7 +48,7 @@ sim_practice_registrations <- function(patients,
   check_number(n_practices, "n_practices", min = 1, whole = TRUE)
   start_date <- as_date(start_date, "start_date")
   end_date <- as_date(end_date, "end_date")
-  check_window(start_date, end_date)
+  check_period(start_date, end_date)
 
   # First registration: between birth and start_date, or within 60 days of
   # birth for patients born less than 60 days before start_date or later.

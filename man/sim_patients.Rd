@@ -28,8 +28,9 @@ using \code{age} (in that year) and \code{sex}. The default,
 \code{~ 0.00003 * exp(0.095 * age)}, doubles about every 7 years of age,
 roughly like UK mortality for adults.}
 
-\item{start_date, end_date}{The study window: Dates or \code{"YYYY-MM-DD"}
-strings.}
+\item{start_date, end_date}{The simulation period: Dates or \code{"YYYY-MM-DD"}
+strings. Deaths fall between these dates, and ages are measured on
+\code{end_date}.}
 }
 \value{
 A data.table with ehrQL's \code{patients} columns: \code{patient_id},
@@ -44,8 +45,8 @@ patients.
 \details{
 Each patient's age is drawn as their age on \code{end_date}, and their date of
 birth worked back from it, moved to the first of the month as in real
-OpenSAFELY data. Deaths are then simulated one year of the study window at
-a time: each living patient's chance of dying that year comes from
+OpenSAFELY data. Deaths are then simulated one year at a time from
+\code{start_date} to \code{end_date}: each living patient's chance of dying that year comes from
 \code{death_rate}, worked out at their age that year. So nobody dies before
 \code{start_date} or after \code{end_date}.
 }

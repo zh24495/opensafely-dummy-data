@@ -2,7 +2,8 @@
 # possible for them.
 #
 # Every dated record is drawn from inside its patient's time window, so no table
-# can have a date before birth, after death or outside the study window.
+# can have a date before birth, after death or outside the period it was
+# simulated for.
 # Practice registrations are ignored on purpose.
 
 

@@ -28,8 +28,9 @@
 #'   of gaps and returns that many lengths, or a single number.
 #' @param p_care_home The chance that a patient's last address is a care home:
 #'   a number, or a one-sided formula using `age` (on `end_date`) and `sex`.
-#' @param start_date,end_date The study window: Dates or `"YYYY-MM-DD"`
-#'   strings. No address starts after `end_date`.
+#' @param end_date The end of the simulation period: a Date or a
+#'   `"YYYY-MM-DD"` string. Addresses start at birth, and none start after
+#'   `end_date`.
 #' @return A data.table with ehrQL's `addresses` columns.
 #' @export
 #' @examples
@@ -46,11 +47,8 @@ sim_addresses <- function(patients,
                           p_gap = 0.02,
                           gap_days = function(n_gaps) sample(1:90, n_gaps, replace = TRUE),
                           p_care_home = ~ ifelse(age >= 75, 0.06, 0.001),
-                          start_date = "2015-01-01",
                           end_date = "2024-12-31") {
-  start_date <- as_date(start_date, "start_date")
   end_date <- as_date(end_date, "end_date")
-  check_window(start_date, end_date)
 
   addresses <- sim_spells(patients, patients$date_of_birth, end_date,
                           n_spells = n_addresses, p_gap = p_gap, gap_days = gap_days)

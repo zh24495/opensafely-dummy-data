@@ -1,0 +1,96 @@
+#' Simulate a set of dummy tables
+#'
+#' Makes every table from the same patients and the same simulation period, ready
+#' for [write_dummy_tables()]. The seed is set once, then the tables are made
+#' in turn: `patients`, `practice_registrations`, `addresses`, `medications`
+#' and `clinical_events`.
+#'
+#' Each table's argument holds the settings for its generator, e.g.
+#' `addresses = list(p_care_home = 0)` passes `p_care_home = 0` to
+#' [sim_addresses()]. `list()` uses the defaults, and `NULL` skips the table.
+#'
+#' `medications` and `clinical_events` hold a named list of settings, one per
+#' drug or condition. Each is passed to [sim_medications()] or
+#' [sim_clinical_events()], and the results are combined.
+#'
+#' Every table gets `start_date` and `end_date` unless its settings give
+#' their own, e.g. `clinical_events = list(hypertension = list(start_date =
+#' "1990-01-01"))`.
+#'
+#' @param n_patients How many patients to make.
+#' @param seed A number to set the random seed, so the same call makes the
+#'   same tables; `NULL` doesn't set it.
+#' @param start_date,end_date The simulation period: Dates or `"YYYY-MM-DD"`
+#'   strings, passed to every table. See each table's function for how it
+#'   uses them.
+#' @param patients Settings for [sim_patients()].
+#' @param practice_registrations Settings for [sim_practice_registrations()],
+#'   or `NULL`.
+#' @param addresses Settings for [sim_addresses()], or `NULL`.
+#' @param medications A named list of settings for [sim_medications()], one
+#'   per drug, or `NULL`.
+#' @param clinical_events A named list of settings for
+#'   [sim_clinical_events()], one per condition, or `NULL`.
+#' @return A named list of data.tables, one per table.
+#' @export
+#' @examples
+#' tables <- sim_dummy_tables(1000, seed = 1)
+#' names(tables)
+#' sapply(tables, nrow)
+#'
+#' # Older patients, no addresses, two drugs and a condition from 1990
+#' tables <- sim_dummy_tables(
+#'   1000, seed = 1,
+#'   patients = list(age = function(n_patients) rnorm(n_patients, 75, 8)),
+#'   addresses = NULL,
+#'   medications = list(
+#'     ace_inhibitors = list(),
+#'     rarely_stopped = list(prevalence = 0.1, p_stop = 0.001)
+#'   ),
+#'   clinical_events = list(hypertension = list(start_date = "1990-01-01"))
+#' )
+#' names(tables)
+sim_dummy_tables <- function(n_patients,
+                             seed = NULL,
+                             start_date = "2015-01-01",
+                             end_date = "2024-12-31",
+                             patients = list(),
+                             practice_registrations = list(),
+                             addresses = list(),
+                             medications = list(ace_inhibitors = list()),
+                             clinical_events = list(hypertension = list())) {
+  if (!is.null(seed)) {
+    set.seed(check_number(seed, "seed", whole = TRUE))
+  }
+
+  # Each table starts from the shared arguments; the user's settings for that
+  # table are laid on top (modifyList()), so they can replace any of them.
+  period <- list(start_date = start_date, end_date = end_date)
+  patients_table <- do.call(sim_patients, utils::modifyList(
+    c(list(n_patients = n_patients), period), patients))
+  tables <- list(patients = patients_table)
+  shared <- c(list(patients = patients_table), period)
+
+  if (!is.null(practice_registrations)) {
+    tables$practice_registrations <- do.call(sim_practice_registrations,
+                                             utils::modifyList(shared, practice_registrations))
+  }
+  if (!is.null(addresses)) {
+    tables$addresses <- do.call(sim_addresses, utils::modifyList(
+      list(patients = patients_table, end_date = end_date), addresses))
+  }
+
+  # One call per drug or condition, combined into one table.
+  if (!is.null(medications)) {
+    tables$medications <- rbindlist(lapply(medications, function(settings) {
+      do.call(sim_medications, utils::modifyList(shared, settings))
+    }))
+  }
+  if (!is.null(clinical_events)) {
+    tables$clinical_events <- rbindlist(lapply(clinical_events, function(settings) {
+      do.call(sim_clinical_events, utils::modifyList(shared, settings))
+    }))
+  }
+
+  tables
+}

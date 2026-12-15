@@ -33,8 +33,8 @@
 #'   stopped.
 #' @param gap_days How many days late: a function that takes a number of gaps
 #'   and returns that many, or a single number.
-#' @param start_date,end_date The window for prescriptions: Dates or
-#'   `"YYYY-MM-DD"` strings. `start_date` may be before the study's.
+#' @param start_date,end_date The period for prescriptions: Dates or
+#'   `"YYYY-MM-DD"` strings. Give a drug its own period to place it in time.
 #' @return A data.table with ehrQL's `medications` columns.
 #' @export
 #' @examples
@@ -63,9 +63,9 @@ sim_medications <- function(patients,
   check_number(p_gap, "p_gap", min = 0, max = 1)
   start_date <- as_date(start_date, "start_date")
   end_date <- as_date(end_date, "end_date")
-  check_window(start_date, end_date)
+  check_period(start_date, end_date)
 
-  # Who is on the drug, among patients with at least one day in the window.
+  # Who is on the drug, among patients with at least one day in the period.
   timeline <- make_timeline(patients, start_date, end_date)
   patient_row <- match(timeline$patient_id, patients$patient_id)
   age_on_end_date <- floor(as.numeric(end_date - patients$date_of_birth[patient_row]) / 365.25)

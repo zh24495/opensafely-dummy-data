@@ -29,8 +29,9 @@ ends early, leaving a gap before the next one.}
 \item{gap_days}{How many days a gap lasts: a function that takes a number
 of gaps and returns that many lengths, or a single number.}
 
-\item{start_date, end_date}{The study window: Dates or \code{"YYYY-MM-DD"}
-strings. No registration starts after \code{end_date}.}
+\item{start_date, end_date}{The simulation period: Dates or
+\code{"YYYY-MM-DD"} strings. First registrations start before \code{start_date}
+(or near birth), and no registration starts after \code{end_date}.}
 }
 \value{
 A data.table with ehrQL's \code{practice_registrations} columns.

@@ -46,8 +46,8 @@ stopped.}
 \item{gap_days}{How many days late: a function that takes a number of gaps
 and returns that many, or a single number.}
 
-\item{start_date, end_date}{The window for prescriptions: Dates or
-\code{"YYYY-MM-DD"} strings. \code{start_date} may be before the study's.}
+\item{start_date, end_date}{The period for prescriptions: Dates or
+\code{"YYYY-MM-DD"} strings. Give a drug its own period to place it in time.}
 }
 \value{
 A data.table with ehrQL's \code{medications} columns.

@@ -77,12 +77,12 @@ test_that("values fill numeric_value", {
   expect_true(all(simulate(values = 5)$events$numeric_value == 5))
 })
 
-test_that("start_date and end_date set the window for the records", {
+test_that("start_date and end_date set the period for the records", {
   set.seed(7)
   simulated <- simulate(prevalence = 1, start_date = "1990-01-01", end_date = "1999-12-31")
   events <- simulated$events
   expect_true(all(events$date >= as.Date("1990-01-01") & events$date <= as.Date("1999-12-31")))
-  # Nobody born after the window has records.
+  # Nobody born after the period has records.
   born_after <- simulated$patients$patient_id[simulated$patients$date_of_birth > as.Date("1999-12-31")]
   expect_false(any(events$patient_id %in% born_after))
 })

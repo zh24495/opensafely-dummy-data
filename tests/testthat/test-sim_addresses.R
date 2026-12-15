@@ -130,6 +130,6 @@ test_that("sim_addresses() rejects bad settings, naming the argument", {
                "`p_care_home` uses `weight`")
   expect_error(sim_addresses(patients, p_gap = 2),
                "`p_gap` must be a number between 0 and 1")
-  expect_error(sim_addresses(patients, end_date = "2010-01-01"),
-               "`start_date` must be before `end_date`")
+  expect_error(sim_addresses(patients, end_date = "31/12/2024"),
+               "`end_date` must be a single date")
 })

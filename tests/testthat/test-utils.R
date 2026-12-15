@@ -15,16 +15,16 @@ test_that("as_date() rejects anything else, naming the argument", {
 })
 
 
-# check_window() ---------------------------------------------------------------
+# check_period() ---------------------------------------------------------------
 
-test_that("check_window() needs start_date before end_date", {
-  expect_no_error(check_window(as.Date("2015-01-01"), as.Date("2024-12-31")))
+test_that("check_period() needs start_date before end_date", {
+  expect_no_error(check_period(as.Date("2015-01-01"), as.Date("2024-12-31")))
   expect_error(
-    check_window(as.Date("2024-12-31"), as.Date("2015-01-01")),
+    check_period(as.Date("2024-12-31"), as.Date("2015-01-01")),
     "`start_date` must be before `end_date`"
   )
   expect_error(
-    check_window(as.Date("2020-01-01"), as.Date("2020-01-01")),
+    check_period(as.Date("2020-01-01"), as.Date("2020-01-01")),
     "`start_date` must be before `end_date`"
   )
 })

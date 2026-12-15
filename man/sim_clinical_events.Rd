@@ -31,8 +31,8 @@ for everyone.}
 takes a number of records and returns that many numbers, or a single
 number.}
 
-\item{start_date, end_date}{The window for records: Dates or \code{"YYYY-MM-DD"}
-strings. \code{start_date} may be before the study's.}
+\item{start_date, end_date}{The period for records: Dates or \code{"YYYY-MM-DD"}
+strings. Give a condition its own period to place it in time.}
 }
 \value{
 A data.table with ehrQL's \code{clinical_events} columns.
@@ -58,7 +58,7 @@ patients <- sim_patients(1000)
 events <- sim_clinical_events(patients)
 head(events)
 
-# Two conditions in different windows, one with measurements
+# Two conditions in different periods, one with measurements
 rbind(
   sim_clinical_events(patients, prevalence = 0.1, start_date = "1990-01-01"),
   sim_clinical_events(patients, codes = "60621009", prevalence = 0.5, n_events = 3,

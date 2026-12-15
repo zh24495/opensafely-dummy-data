@@ -37,7 +37,7 @@ test_that("sim_patients() makes a valid patients table", {
 
 # Consistent dates -----------------------------------------------------------------
 
-test_that("deaths fall inside the study window and after birth", {
+test_that("deaths fall between start_date and end_date, and after birth", {
   set.seed(3)
   patients <- sim_patients(5000)
   died <- patients[!is.na(date_of_death)]
@@ -54,7 +54,7 @@ test_that("patients born after end_date (negative ages) never die", {
   expect_true(all(is.na(patients$date_of_death)))
 })
 
-test_that("patients born during the window only die after birth", {
+test_that("patients born during the period only die after birth", {
   set.seed(4)
   patients <- sim_patients(2000, age = 3, death_rate = 0.5)
   died <- patients[!is.na(date_of_death)]
@@ -95,7 +95,7 @@ test_that("a higher death_rate gives more deaths", {
 
 test_that("a death_rate of r per year kills about 1 - exp(-r) a year", {
   set.seed(8)
-  # A one-year window and a constant rate.
+  # A one-year period and a constant rate.
   patients <- sim_patients(20000, age = 50, death_rate = 0.2,
                            start_date = "2020-01-01", end_date = "2020-12-31")
   expect_equal(mean(!is.na(patients$date_of_death)), 1 - exp(-0.2), tolerance = 0.03)
@@ -110,7 +110,7 @@ test_that("death_rate can use sex", {
   expect_equal(unique(died$sex), "male")
 })
 
-test_that("start_date and end_date set the window", {
+test_that("start_date and end_date set the period", {
   set.seed(10)
   patients <- sim_patients(2000, age = 80, start_date = "2020-01-01", end_date = "2021-06-30")
   died <- patients[!is.na(date_of_death)]

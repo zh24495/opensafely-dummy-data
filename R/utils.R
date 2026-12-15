@@ -25,9 +25,9 @@ as_date <- function(value, name) {
        call. = FALSE)
 }
 
-# The study window: start_date must come before end_date. Both are Dates
+# The simulation period: start_date must come before end_date. Both are Dates
 # already (from as_date()).
-check_window <- function(start_date, end_date) {
+check_period <- function(start_date, end_date) {
   if (start_date >= end_date) {
     stop("`start_date` must be before `end_date`.", call. = FALSE)
   }

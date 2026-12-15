@@ -5,11 +5,11 @@ study_end <- as.Date("2024-12-31")
 example_patients <- data.table::data.table(
   patient_id = 1:5,
   date_of_birth = as.Date(c(
-    "1950-01-01",  # 1: born before the window, alive at the end
-    "2018-03-01",  # 2: born inside the window
-    "1940-01-01",  # 3: died inside the window
-    "2026-01-01",  # 4: born after the window (a negative age)
-    "1930-01-01"   # 5: died before the window
+    "1950-01-01",  # 1: born before the period, alive at the end
+    "2018-03-01",  # 2: born inside the period
+    "1940-01-01",  # 3: died inside the period
+    "2026-01-01",  # 4: born after the period (a negative age)
+    "1930-01-01"   # 5: died before the period
   )),
   sex = "female",
   date_of_death = as.Date(c(NA, NA, "2020-05-17", NA, "2010-01-01"))
@@ -29,8 +29,8 @@ test_that("the time window runs from the later of birth and start to the earlier
 
 test_that("patients with no days in the window get no row", {
   timeline <- make_timeline(example_patients, study_start, study_end)
-  expect_false(4L %in% timeline$patient_id)  # born after the window
-  expect_false(5L %in% timeline$patient_id)  # died before the window
+  expect_false(4L %in% timeline$patient_id)  # born after the period
+  expect_false(5L %in% timeline$patient_id)  # died before the period
 })
 
 test_that("a window of a single day is kept", {
@@ -47,7 +47,7 @@ test_that("make_timeline() works on sim_patients() output", {
   patients <- sim_patients(2000)
   timeline <- make_timeline(patients, study_start, study_end)
 
-  # Everyone born by the end of the window and not dead before it has a row.
+  # Everyone born by the end of the period and not dead before it has a row.
   # (sim_patients() never has deaths before start_date.)
   expect_equal(nrow(timeline), sum(patients$date_of_birth <= study_end))
   expect_true(all(timeline$from <= timeline$to))
