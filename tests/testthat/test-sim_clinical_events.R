@@ -33,6 +33,12 @@ test_that("records fall inside each patient's time window and use the codelist",
   expect_true(all(events$snomedct_code %in% hypertension_codes))
 })
 
+test_that("`ctv3_codes` fills ctv3_code from the codelist", {
+  set.seed(10)
+  events <- simulate(500, ctv3_codes = c("1373.", "XE0oh"))$events
+  expect_setequal(unique(events$ctv3_code), c("1373.", "XE0oh"))
+})
+
 test_that("rows are sorted by patient and date", {
   set.seed(3)
   events <- simulate()$events
@@ -101,6 +107,7 @@ test_that("sim_clinical_events() rejects bad settings, naming the argument", {
   set.seed(9)
   patients <- sim_patients(10)
   expect_error(sim_clinical_events(patients, codes = 123), "`codes` must be a character vector")
+  expect_error(sim_clinical_events(patients, ctv3_codes = 123), "`ctv3_codes` must be NULL or a character vector")
   expect_error(sim_clinical_events(patients, prevalence = 2), "`prevalence` must give values between 0 and 1")
   expect_error(sim_clinical_events(patients, prevalence = 1, n_events = 0),
                "`n_events` must give whole numbers of at least 1")

@@ -13,6 +13,10 @@
 #' drug or condition. Each is passed to [sim_medications()] or
 #' [sim_clinical_events()], and the results are combined.
 #'
+#' `other_tables` holds a named list of settings for [sim_generic()], one per
+#' table, named after the table, e.g. `other_tables = list(ethnicity_from_sus
+#' = list())`. Use it for tables with no generator of their own.
+#'
 #' Every table gets `start_date` and `end_date` unless its settings give
 #' their own, e.g. `clinical_events = list(hypertension = list(start_date =
 #' "1990-01-01"))`.
@@ -31,6 +35,8 @@
 #'   per drug, or `NULL`.
 #' @param clinical_events A named list of settings for
 #'   [sim_clinical_events()], one per condition, or `NULL`.
+#' @param other_tables A named list of settings for [sim_generic()], one per
+#'   table and named after it.
 #' @return A named list of data.tables, one per table.
 #' @export
 #' @examples
@@ -50,6 +56,16 @@
 #'   clinical_events = list(hypertension = list(start_date = "1990-01-01"))
 #' )
 #' names(tables)
+#'
+#' # Tables with no generator of their own
+#' tables <- sim_dummy_tables(
+#'   1000, seed = 1,
+#'   other_tables = list(
+#'     ethnicity_from_sus = list(),
+#'     emergency_care_attendances = list(n_rows = 2)
+#'   )
+#' )
+#' names(tables)
 sim_dummy_tables <- function(n_patients,
                              seed = NULL,
                              start_date = "2015-01-01",
@@ -58,7 +74,8 @@ sim_dummy_tables <- function(n_patients,
                              practice_registrations = list(),
                              addresses = list(),
                              medications = list(ace_inhibitors = list()),
-                             clinical_events = list(hypertension = list())) {
+                             clinical_events = list(hypertension = list()),
+                             other_tables = list()) {
   if (!is.null(seed)) {
     set.seed(check_number(seed, "seed", whole = TRUE))
   }
@@ -90,6 +107,12 @@ sim_dummy_tables <- function(n_patients,
     tables$clinical_events <- rbindlist(lapply(clinical_events, function(settings) {
       do.call(sim_clinical_events, utils::modifyList(shared, settings))
     }))
+  }
+
+  # Tables made from the schema alone, one call per table.
+  for (table in names(other_tables)) {
+    tables[[table]] <- do.call(sim_generic, utils::modifyList(
+      c(list(table = table), shared), other_tables[[table]]))
   }
 
   tables

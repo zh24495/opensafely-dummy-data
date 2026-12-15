@@ -7,6 +7,7 @@
 sim_clinical_events(
   patients,
   codes = hypertension_codes,
+  ctv3_codes = NULL,
   prevalence = 0.2,
   n_events = c(`1` = 0.5, `2` = 0.3, `3` = 0.2),
   values = NULL,
@@ -19,6 +20,9 @@ sim_clinical_events(
 
 \item{codes}{The condition's SNOMED CT codes, as a character vector. The
 default is a small example list of hypertension codes.}
+
+\item{ctv3_codes}{The condition's CTV3 codes, as a character vector, or
+\code{NULL} to leave \code{ctv3_code} missing. Each record gets one at random.}
 
 \item{prevalence}{The chance that a patient has the condition: a number,
 or a one-sided formula using \code{age} (on \code{end_date}) and \code{sex}.}
@@ -50,7 +54,9 @@ from \code{codes}. Give each condition its own \code{start_date} and \code{end_d
 place it in time.
 
 \code{numeric_value} is missing unless \code{values} is given, e.g. for BMI or blood
-pressure measurements. \code{ctv3_code} and \code{consultation_id} are left missing.
+pressure measurements. \code{ctv3_code} is missing unless \code{ctv3_codes} is given,
+for studies that use CTV3 codelists (e.g. smoking status).
+\code{consultation_id} is left missing.
 }
 \examples{
 set.seed(1)
@@ -64,4 +70,9 @@ rbind(
   sim_clinical_events(patients, codes = "60621009", prevalence = 0.5, n_events = 3,
                       values = function(n_values) round(rnorm(n_values, 27, 5), 1))
 )
+
+# Smoking status recorded with CTV3 codes
+smoking <- sim_clinical_events(patients, ctv3_codes = c("1373.", "137F.", "XE0oh"),
+                               prevalence = 0.9)
+head(smoking)
 }

@@ -55,3 +55,34 @@ hypertension_codes <- c(
   "9901000"            # Essential hypertension complicating AND/OR reason for care during puerperium
 )
 
+
+# Acute myocardial infarction (ICD-10, without the dot): 12 codes from
+# user/RochelleKnight/ami_icd10/3dea268d.
+ami_icd10_codes <- c(
+  "I21",  # Acute myocardial infarction
+  "I210", # Acute transmural myocardial infarction of anterior wall
+  "I211", # Acute transmural myocardial infarction of inferior wall
+  "I212", # Acute transmural myocardial infarction of other sites
+  "I213", # Acute transmural myocardial infarction of unspecified site
+  "I214", # Acute subendocardial myocardial infarction
+  "I219", # Acute myocardial infarction, unspecified
+  "I22",  # Subsequent myocardial infarction
+  "I220", # Subsequent myocardial infarction of anterior wall
+  "I221", # Subsequent myocardial infarction of inferior wall
+  "I228", # Subsequent myocardial infarction of other sites
+  "I229"  # Subsequent myocardial infarction of unspecified site
+)
+
+# Smoking status (CTV3): 9 codes, 3 each for smoker, ex-smoker and never
+# smoked, from opensafely/smoking-clear/2020-04-29.
+smoking_ctv3_codes <- c(
+  "1373.", # Light cigarette smoker (1-9 cigs/day)
+  "1374.", # Moderate cigarette smoker (10-19 cigs/day)
+  "1375.", # Heavy cigarette smoker (20-39 cigs/day)
+  "1378.", # Ex-light smoker (1-9/day)
+  "1379.", # Ex-moderate smoker (10-19/day)
+  "137F.", # Ex-smoker - amount unknown
+  "1371.", # Non-smoker (& [never smoked tobacco])
+  "Ub0oq", # Non-smoker
+  "XE0oh"  # Never smoked tobacco
+)

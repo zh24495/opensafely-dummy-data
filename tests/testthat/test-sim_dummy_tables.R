@@ -18,9 +18,11 @@ test_that("settings reach each table, NULL skips one, and calls are combined", {
       second = list(codes = "222222", prevalence = 1)
     ),
     clinical_events = list(early = list(prevalence = 1, start_date = "1990-01-01",
-                                        end_date = "1999-12-31"))
+                                        end_date = "1999-12-31")),
+    other_tables = list(ethnicity_from_sus = list(n_rows = 1))
   )
   expect_false("addresses" %in% names(tables))
   expect_setequal(unique(tables$medications$dmd_code), c("111111", "222222"))
   expect_true(all(tables$clinical_events$date <= as.Date("1999-12-31")))
+  expect_gt(nrow(tables$ethnicity_from_sus), 0)
 })

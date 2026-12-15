@@ -13,7 +13,8 @@ sim_dummy_tables(
   practice_registrations = list(),
   addresses = list(),
   medications = list(ace_inhibitors = list()),
-  clinical_events = list(hypertension = list())
+  clinical_events = list(hypertension = list()),
+  other_tables = list()
 )
 }
 \arguments{
@@ -38,6 +39,9 @@ per drug, or \code{NULL}.}
 
 \item{clinical_events}{A named list of settings for
 \code{\link[=sim_clinical_events]{sim_clinical_events()}}, one per condition, or \code{NULL}.}
+
+\item{other_tables}{A named list of settings for \code{\link[=sim_generic]{sim_generic()}}, one per
+table and named after it.}
 }
 \value{
 A named list of data.tables, one per table.
@@ -57,6 +61,9 @@ Each table's argument holds the settings for its generator, e.g.
 drug or condition. Each is passed to \code{\link[=sim_medications]{sim_medications()}} or
 \code{\link[=sim_clinical_events]{sim_clinical_events()}}, and the results are combined.
 
+\code{other_tables} holds a named list of settings for \code{\link[=sim_generic]{sim_generic()}}, one per
+table, named after the table, e.g. \code{other_tables = list(ethnicity_from_sus = list())}. Use it for tables with no generator of their own.
+
 Every table gets \code{start_date} and \code{end_date} unless its settings give
 their own, e.g. \code{clinical_events = list(hypertension = list(start_date = "1990-01-01"))}.
 }
@@ -75,6 +82,16 @@ tables <- sim_dummy_tables(
     rarely_stopped = list(prevalence = 0.1, p_stop = 0.001)
   ),
   clinical_events = list(hypertension = list(start_date = "1990-01-01"))
+)
+names(tables)
+
+# Tables with no generator of their own
+tables <- sim_dummy_tables(
+  1000, seed = 1,
+  other_tables = list(
+    ethnicity_from_sus = list(),
+    emergency_care_attendances = list(n_rows = 2)
+  )
 )
 names(tables)
 }
